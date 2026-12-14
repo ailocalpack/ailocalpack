@@ -57,14 +57,14 @@
     <comment>Settings section.</comment>
   </data>
   <data name="Settings_Libraries_Description" xml:space="preserve">
-    <value>Steam folders and manually added games</value>
+    <value>Game stores and manually added games</value>
   </data>
   <data name="Settings_Agents_Title" xml:space="preserve">
     <value>AI agents</value>
     <comment>Settings section.</comment>
   </data>
   <data name="Settings_Agents_Description" xml:space="preserve">
-    <value>Claude Code and Codex for creating translations with AI</value>
+    <value>Claude Code, Codex and your own models for creating translations with AI</value>
   </data>
   <data name="Settings_GitHub_Title" xml:space="preserve">
     <value>GitHub</value>
@@ -759,13 +759,13 @@
     <value>The game folder and any installed translation stay on disk. You can add the folder again later.</value>
   </data>
   <data name="Settings_OtherStores_Label" xml:space="preserve">
-    <value>Epic Games, GOG, EA app</value>
+    <value>Ubisoft Connect, itch.io, Amazon Games, Humble app</value>
   </data>
   <data name="Settings_OtherStores_Help" xml:space="preserve">
     <value>Until then, add their games as folders.</value>
   </data>
   <data name="Settings_OtherStores_Keywords" xml:space="preserve">
-    <value>epic, gog, ea, origin, store, galaxy</value>
+    <value>epic, gog, ea, origin, store, galaxy, ubisoft, uplay, itch, amazon, humble, battle.net, xbox</value>
   </data>
   <data name="Settings_ComingSoonPill" xml:space="preserve">
     <value>Coming soon</value>
@@ -1102,9 +1102,6 @@
   </data>
   <data name="Game_Caption_NoneFits" xml:space="preserve">
     <value>No translation fits your version of the game</value>
-  </data>
-  <data name="Game_Caption_PlaySteam" xml:space="preserve">
-    <value>via Steam · with «{0}»</value>
   </data>
   <data name="Game_Caption_Play" xml:space="preserve">
     <value>with «{0}»</value>
@@ -1995,16 +1992,13 @@
     <value>Quit</value>
   </data>
   <data name="Settings_Agents_Lead" xml:space="preserve">
-    <value>Agents are only used to create new translations with AI; installing translations never needs one. They run on your own subscription: the project pays for no AI.</value>
+    <value>Agents are only used to create new translations with AI; installing translations never needs one. They run on your own subscription, your API key or a model on your computer: the project pays for no AI.</value>
   </data>
   <data name="Settings_Group_Agents" xml:space="preserve">
     <value>Agents</value>
   </data>
   <data name="Settings_Group_DefaultAgent" xml:space="preserve">
     <value>Default</value>
-  </data>
-  <data name="Settings_Group_Later" xml:space="preserve">
-    <value>Later</value>
   </data>
   <data name="Settings_Agent_Label" xml:space="preserve">
     <value>AI agent</value>
@@ -2164,15 +2158,6 @@
   </data>
   <data name="Settings_Number_Increase" xml:space="preserve">
     <value>Increase</value>
-  </data>
-  <data name="Settings_OwnKey_Label" xml:space="preserve">
-    <value>Own API key or local model</value>
-  </data>
-  <data name="Settings_OwnKey_Help" xml:space="preserve">
-    <value>For players without a Claude or ChatGPT subscription.</value>
-  </data>
-  <data name="Settings_OwnKey_Keywords" xml:space="preserve">
-    <value>api key local model ollama</value>
   </data>
   <data name="Settings_Alert_AgentExpired_Title" xml:space="preserve">
     <value>{0} is signed out</value>
@@ -3290,6 +3275,15 @@
   <data name="Publish_Similar_Choice" xml:space="preserve">
     <value>How to publish</value>
   </data>
+  <data name="Publish_Similar_PlatformsLost" xml:space="preserve">
+    <value>Rev {0} supports {1}; your revision would support only {2}: {3} players would lose a compatible translation.</value>
+  </data>
+  <data name="Publish_Error_PlatformsLost" xml:space="preserve">
+    <value>{0} Publish yours as a separate translation, or choose the new revision again to publish it anyway.</value>
+  </data>
+  <data name="Publish_Ci_Platforms" xml:space="preserve">
+    <value>This revision supports fewer platforms than the published one ({0}). Registry CI leaves it to a maintainer, who can still merge it; to keep the other players' translation, publish yours as a separate translation.</value>
+  </data>
   <data name="Publish_Again" xml:space="preserve">
     <value>Publish again</value>
   </data>
@@ -3475,6 +3469,24 @@
   </data>
   <data name="Publish_Row_CiFailed" xml:space="preserve">
     <value>PR #{0} · CI failed</value>
+  </data>
+  <data name="Publish_AwaitingAuthor_Title" xml:space="preserve">
+    <value>PR #{0} · Waiting for the translation's author</value>
+  </data>
+  <data name="Publish_AwaitingAuthor_Text" xml:space="preserve">
+    <value>It's a new revision of someone else's translation, so it goes in once one of its authors approves the pull request on GitHub. GitHub has told them; nothing happens until they answer.</value>
+  </data>
+  <data name="Publish_AuthorDeclined_Title" xml:space="preserve">
+    <value>PR #{0} · The author asked for changes</value>
+  </data>
+  <data name="Publish_AuthorDeclined_Text" xml:space="preserve">
+    <value>One of the translation's authors asked for changes in the pull request: their comment is on GitHub. A maintainer decides whether it goes in; you can also publish it as a separate translation.</value>
+  </data>
+  <data name="Publish_Row_AwaitingAuthor" xml:space="preserve">
+    <value>PR #{0} · waiting for the author</value>
+  </data>
+  <data name="Publish_Row_AuthorDeclined" xml:space="preserve">
+    <value>PR #{0} · author asked for changes</value>
   </data>
   <data name="Publish_Row_Merged" xml:space="preserve">
     <value>PR #{0} merged · alpha</value>
@@ -4815,9 +4827,6 @@
   <data name="Packs_Official_OpenSteam" xml:space="preserve">
     <value>Open in Steam</value>
   </data>
-  <data name="Game_Caption_PlayOfficialSteam" xml:space="preserve">
-    <value>via Steam · in {0}, the game’s own</value>
-  </data>
   <data name="Game_Caption_PlayOfficial" xml:space="preserve">
     <value>in {0}, the game’s own</value>
   </data>
@@ -4889,5 +4898,336 @@
   </data>
   <data name="Fix_Step_TestRun" xml:space="preserve">
     <value>Ran the game to check it ({0} of {1}); its window opens for a minute or two, don't close it</value>
+  </data>
+  <data name="Settings_Group_Epic" xml:space="preserve">
+    <value>Epic Games</value>
+  </data>
+  <data name="Settings_Group_Gog" xml:space="preserve">
+    <value>GOG</value>
+  </data>
+  <data name="Settings_Group_Ea" xml:space="preserve">
+    <value>EA app</value>
+  </data>
+  <data name="Settings_StoreApp_EpicLauncher" xml:space="preserve">
+    <value>Epic Games Launcher</value>
+  </data>
+  <data name="Settings_StoreApp_Heroic" xml:space="preserve">
+    <value>Heroic</value>
+  </data>
+  <data name="Settings_StoreApp_Legendary" xml:space="preserve">
+    <value>Legendary</value>
+  </data>
+  <data name="Settings_StoreApp_Galaxy" xml:space="preserve">
+    <value>GOG Galaxy</value>
+  </data>
+  <data name="Settings_StoreApp_EaApp" xml:space="preserve">
+    <value>EA app</value>
+  </data>
+  <data name="Settings_Unsupported_Label" xml:space="preserve">
+    <value>Battle.net, Xbox app</value>
+  </data>
+  <data name="Settings_Store_Summary" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Settings_StoreFolder_Help" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Settings_Stores_Keywords" xml:space="preserve">
+    <value>store, epic, gog, ea, origin, galaxy, heroic, legendary, launcher</value>
+  </data>
+  <data name="Settings_Store_Show" xml:space="preserve">
+    <value>Show {0} games in the library</value>
+  </data>
+  <data name="Settings_Store_Off" xml:space="preserve">
+    <value>Turned off: its games are hidden from the library</value>
+  </data>
+  <data name="Settings_Store_OffHelp" xml:space="preserve">
+    <value>Installed translations stay. Switch it on to bring the games back.</value>
+  </data>
+  <data name="Settings_Store_Scanning" xml:space="preserve">
+    <value>Looking for games…</value>
+  </data>
+  <data name="Settings_Store_Waiting" xml:space="preserve">
+    <value>Waiting to be checked</value>
+  </data>
+  <data name="Settings_Store_Reads" xml:space="preserve">
+    <value>Reads {0} · scanned at {1}</value>
+  </data>
+  <data name="Settings_Store_Problem_Title" xml:space="preserve">
+    <value>{0}: games couldn’t be read</value>
+  </data>
+  <data name="Settings_Store_Problem_Text" xml:space="preserve">
+    <value>{0} Its games stay in the library as unavailable until this works.</value>
+  </data>
+  <data name="Settings_Group_NotFound" xml:space="preserve">
+    <value>Not found on this computer</value>
+  </data>
+  <data name="Settings_Store_NotFound_Epic" xml:space="preserve">
+    <value>Epic Games Launcher and Heroic aren’t installed</value>
+  </data>
+  <data name="Settings_Store_NotFound_Gog" xml:space="preserve">
+    <value>GOG Galaxy and Heroic aren’t installed</value>
+  </data>
+  <data name="Settings_Store_NotFound_Ea" xml:space="preserve">
+    <value>EA app isn’t installed</value>
+  </data>
+  <data name="Settings_Store_NotFound_Help" xml:space="preserve">
+    <value>Its games appear here by themselves once it is installed.</value>
+  </data>
+  <data name="Settings_Store_NotFound_Note" xml:space="preserve">
+    <value>Games from a store not listed, or installed without its app, can be added as a folder below.</value>
+  </data>
+  <data name="Settings_Unsupported_Help" xml:space="preserve">
+    <value>Battle.net games are online and use anti-cheat; Windows locks the files of Xbox app games.</value>
+  </data>
+  <data name="Settings_NotSupportedPill" xml:space="preserve">
+    <value>Not supported</value>
+  </data>
+  <data name="Settings_Alert_StoreFolderUnavailable_Title" xml:space="preserve">
+    <value>A game folder isn’t available</value>
+  </data>
+  <data name="Settings_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="Game_Caption_PlayVia" xml:space="preserve">
+    <value>via {1} · with «{0}»</value>
+  </data>
+  <data name="Game_Caption_PlayOfficialVia" xml:space="preserve">
+    <value>via {1} · in {0}, the game’s own</value>
+  </data>
+  <data name="Activity_Event_AgentUpdateAvailable" xml:space="preserve">
+    <value>{0} {1} is available</value>
+    <comment>{0} = agent name (Claude Code, Codex), {1} = version.</comment>
+  </data>
+  <data name="Activity_Detail_AgentUpdateAvailable" xml:space="preserve">
+    <value>A new version of the copy AI Local Pack installed for translations. Updating takes about a minute.</value>
+  </data>
+  <data name="Activity_Action_UpdateAgent" xml:space="preserve">
+    <value>Update</value>
+    <comment>Activity button: updates the agent the app installed.</comment>
+  </data>
+  <data name="Settings_Agent_Error_UpdateBusy" xml:space="preserve">
+    <value>A translation is using the agents right now. Pause it or wait until it finishes, then update {0}.</value>
+    <comment>{0} = agent name. Shown when the player updates an agent while a generation or a fix runs.</comment>
+  </data>
+  <data name="Settings_Agents_Hint_Update" xml:space="preserve">
+    <value>update</value>
+    <comment>Hint next to AI agents in the settings list while the app&apos;s copy of an agent has an update.</comment>
+  </data>
+  <data name="Settings_Group_Models" xml:space="preserve">
+    <value>Your models</value>
+  </data>
+  <data name="Settings_Llm_Label" xml:space="preserve">
+    <value>Your model</value>
+  </data>
+  <data name="Settings_Llm_Keywords" xml:space="preserve">
+    <value>own model, local model, LLM, API key, Ollama, LM Studio, OpenRouter, OpenAI, server</value>
+  </data>
+  <data name="Settings_Llm_Note" xml:space="preserve">
+    <value>Any server with the OpenAI API: a model on this computer (Ollama, LM Studio) or in the cloud with your API key. It needs tool calling. Your models read games only through the toolkit: they can't write a reader for an unknown engine or search the web.</value>
+  </data>
+  <data name="Settings_Llm_Empty_Title" xml:space="preserve">
+    <value>No models yet</value>
+  </data>
+  <data name="Settings_Llm_Empty_Text" xml:space="preserve">
+    <value>Run a model on this computer with Ollama or LM Studio, or use your API key for OpenRouter, OpenAI or another service.</value>
+  </data>
+  <data name="Settings_Llm_Add" xml:space="preserve">
+    <value>Add model</value>
+  </data>
+  <data name="Settings_Llm_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Settings_Llm_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Settings_Llm_Remove_Title" xml:space="preserve">
+    <value>Remove {0}?</value>
+  </data>
+  <data name="Settings_Llm_Remove_Text" xml:space="preserve">
+    <value>The model leaves this list and its API key is deleted from the system keychain. Translations made with it and the model on its server stay as they are.</value>
+  </data>
+  <data name="Settings_Llm_Status_Checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="Settings_Llm_Status_Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="Settings_Llm_Status_Unreachable" xml:space="preserve">
+    <value>Not reachable</value>
+  </data>
+  <data name="Settings_Llm_Status_Key" xml:space="preserve">
+    <value>API key problem</value>
+  </data>
+  <data name="Settings_Llm_Status_ModelMissing" xml:space="preserve">
+    <value>Model not listed</value>
+  </data>
+  <data name="Settings_Llm_Status_Failed" xml:space="preserve">
+    <value>Server error</value>
+  </data>
+  <data name="Settings_Llm_Local" xml:space="preserve">
+    <value>Runs on this computer</value>
+  </data>
+  <data name="Settings_Llm_Remote" xml:space="preserve">
+    <value>Text is sent to {0}</value>
+  </data>
+  <data name="Settings_Llm_Help_StartOllama" xml:space="preserve">
+    <value>Start Ollama, then check again.</value>
+  </data>
+  <data name="Settings_Llm_Help_StartLmStudio" xml:space="preserve">
+    <value>Start LM Studio's local server (Developer → Start server), then check again.</value>
+  </data>
+  <data name="Settings_Llm_Help_Unreachable" xml:space="preserve">
+    <value>Nothing answers at {0}: check the address and your connection.</value>
+  </data>
+  <data name="Settings_Llm_Help_Key" xml:space="preserve">
+    <value>The server refused the API key, or none is saved. Edit the model to enter it.</value>
+  </data>
+  <data name="Settings_Llm_Help_ModelMissing" xml:space="preserve">
+    <value>The server doesn't list {0}. Download it on the server or pick another model.</value>
+  </data>
+  <data name="Llm_Provider_Custom" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Llm_Dialog_AddTitle" xml:space="preserve">
+    <value>Add a model</value>
+  </data>
+  <data name="Llm_Dialog_EditTitle" xml:space="preserve">
+    <value>Edit model</value>
+  </data>
+  <data name="Llm_Dialog_Intro" xml:space="preserve">
+    <value>AI Local Pack talks to the model through the OpenAI API. Translating needs a model that can call tools, such as Qwen 3, Llama 3.1 or GPT.</value>
+  </data>
+  <data name="Llm_Dialog_Where" xml:space="preserve">
+    <value>Where it runs</value>
+  </data>
+  <data name="Llm_Dialog_Url" xml:space="preserve">
+    <value>Server address</value>
+  </data>
+  <data name="Llm_Dialog_Url_Missing" xml:space="preserve">
+    <value>Enter the server's address.</value>
+  </data>
+  <data name="Llm_Dialog_Url_Invalid" xml:space="preserve">
+    <value>Enter a full address starting with http:// or https://, e.g. http://localhost:11434/v1.</value>
+  </data>
+  <data name="Llm_Dialog_Url_Hint_Ollama" xml:space="preserve">
+    <value>Ollama listens here once it is running.</value>
+  </data>
+  <data name="Llm_Dialog_Url_Hint_LmStudio" xml:space="preserve">
+    <value>Start the local server in LM Studio (Developer → Start server).</value>
+  </data>
+  <data name="Llm_Dialog_Url_Hint_Cloud" xml:space="preserve">
+    <value>The service's API address. Change it only for a proxy.</value>
+  </data>
+  <data name="Llm_Dialog_Url_Hint_Custom" xml:space="preserve">
+    <value>Any server with the OpenAI API: the address up to /v1 (vLLM, llama.cpp, DeepSeek, Groq, Mistral…).</value>
+  </data>
+  <data name="Llm_Dialog_Key" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="Llm_Dialog_KeyOptional" xml:space="preserve">
+    <value>API key (optional)</value>
+  </data>
+  <data name="Llm_Dialog_Key_Saved" xml:space="preserve">
+    <value>Saved in the system keychain: type to replace</value>
+  </data>
+  <data name="Llm_Dialog_Key_Hint" xml:space="preserve">
+    <value>Kept in the system keychain, never in the settings file.</value>
+  </data>
+  <data name="Llm_Dialog_Key_Get" xml:space="preserve">
+    <value>Get a key</value>
+  </data>
+  <data name="Llm_Dialog_Key_Show" xml:space="preserve">
+    <value>Show key</value>
+  </data>
+  <data name="Llm_Dialog_Key_Hide" xml:space="preserve">
+    <value>Hide key</value>
+  </data>
+  <data name="Llm_Dialog_Key_Remove" xml:space="preserve">
+    <value>Remove saved key</value>
+  </data>
+  <data name="Llm_Dialog_Key_SaveFailed" xml:space="preserve">
+    <value>The system keychain didn't save the key. Unlock it (on Linux, start a keyring) and try again.</value>
+  </data>
+  <data name="Llm_Dialog_Model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Llm_Dialog_Model_Hint" xml:space="preserve">
+    <value>The model's ID on the server. Load the list to pick one.</value>
+  </data>
+  <data name="Llm_Dialog_Model_Missing" xml:space="preserve">
+    <value>Enter or pick a model.</value>
+  </data>
+  <data name="Llm_Dialog_Models_Load" xml:space="preserve">
+    <value>Load list</value>
+  </data>
+  <data name="Llm_Dialog_Models_None" xml:space="preserve">
+    <value>The server lists no models: type the model's ID.</value>
+  </data>
+  <data name="Llm_Dialog_Models_Unreachable" xml:space="preserve">
+    <value>The list didn't load: the server doesn't answer.</value>
+  </data>
+  <data name="Llm_Dialog_Models_Failed" xml:space="preserve">
+    <value>The list didn't load. You can still type the model's ID.</value>
+  </data>
+  <data name="Llm_Dialog_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Llm_Dialog_Name_Missing" xml:space="preserve">
+    <value>Give the model a name.</value>
+  </data>
+  <data name="Llm_Dialog_Privacy_Local" xml:space="preserve">
+    <value>Your game's text stays on this computer.</value>
+  </data>
+  <data name="Llm_Dialog_Privacy_Remote" xml:space="preserve">
+    <value>Your game's text is sent to {0}.</value>
+  </data>
+  <data name="Llm_Dialog_Privacy_Unknown" xml:space="preserve">
+    <value>Enter the address to see where the text goes.</value>
+  </data>
+  <data name="Llm_Dialog_Check" xml:space="preserve">
+    <value>Check connection</value>
+  </data>
+  <data name="Llm_Dialog_Check_Hint" xml:space="preserve">
+    <value>Sends one short request to see that the model answers and calls tools.</value>
+  </data>
+  <data name="Llm_Dialog_Check_Busy" xml:space="preserve">
+    <value>Asking the model…</value>
+  </data>
+  <data name="Llm_Dialog_Check_Ok" xml:space="preserve">
+    <value>Connected: the model calls tools and can translate.</value>
+  </data>
+  <data name="Llm_Dialog_Check_NoTools" xml:space="preserve">
+    <value>Connected, but the model answered without calling a tool. Translating needs tool calling: pick a model that supports it.</value>
+  </data>
+  <data name="Llm_Dialog_Check_ModelMissing" xml:space="preserve">
+    <value>The server has no model {0}.</value>
+  </data>
+  <data name="Llm_Dialog_Check_Unreachable" xml:space="preserve">
+    <value>Nothing answers at {0}.</value>
+  </data>
+  <data name="Llm_Dialog_Check_KeyRefused" xml:space="preserve">
+    <value>The server refused the API key.</value>
+  </data>
+  <data name="Llm_Dialog_Check_Failed" xml:space="preserve">
+    <value>The server answered with an error: {0}</value>
+  </data>
+  <data name="Llm_Dialog_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Gen_AddModel_Title" xml:space="preserve">
+    <value>Your own model</value>
+  </data>
+  <data name="Gen_AddModel_Text" xml:space="preserve">
+    <value>Ollama, LM Studio or an API key</value>
+  </data>
+  <data name="Gen_Start_ModelNeedsToolkit" xml:space="preserve">
+    <value>{0} can't write its own reader for this game. Pick Claude Code or Codex, or a toolkit reader.</value>
+  </data>
+  <data name="Llm_Dialog_Models_One" xml:space="preserve">
+    <value>{0} model on the server</value>
+  </data>
+  <data name="Llm_Dialog_Models_Other" xml:space="preserve">
+    <value>{0} models on the server</value>
   </data>
 </root>

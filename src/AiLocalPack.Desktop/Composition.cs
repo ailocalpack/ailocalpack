@@ -14,6 +14,7 @@ using AiLocalPack.Core.Packs;
 using AiLocalPack.Core.Registry;
 using AiLocalPack.Core.Settings;
 using AiLocalPack.Core.Steam;
+using AiLocalPack.Core.Stores;
 using AiLocalPack.Core.Storage;
 using AiLocalPack.Desktop.Activity;
 using AiLocalPack.Core.Background;
@@ -193,6 +194,11 @@ internal static class Composition
             return AgentInstaller.Create(sp.GetRequiredService<AppPaths>(), sp.GetRequiredService<OsEnvironment>(), http, sp.GetRequiredService<ILogger<AgentInstaller>>());
         });
         services.AddSingleton<IAgentHost, AgentHost>();
+
+        // The player's own models: keys in the OS keychain (the same store as the GitHub token), one HTTP client for all runs.
+        services.AddSingleton<ISecretStore>(sp => SecretStores.Create(sp.GetRequiredService<OsEnvironment>()));
+        services.AddSingleton<ILlmHost, LlmHost>();
+        services.AddSingleton<AgentUpdates>();
     }
 
     private static ProductInfoHeaderValue UserAgent => new("ailocalpack", typeof(Composition).Assembly.GetName().Version?.ToString(3) ?? "0.0.0");
@@ -293,6 +299,10 @@ internal static class Composition
         services.AddSingleton<GameCatalog>();
         services.AddSingleton(sp => new SteamLocator(sp.GetRequiredService<OsEnvironment>()));
         services.AddSingleton(sp => new SteamLibraryScanner(sp.GetRequiredService<SteamLocator>(), sp.GetService<ILogger<SteamLibraryScanner>>()));
+        services.AddSingleton(sp => new StoreLocations(sp.GetRequiredService<OsEnvironment>()));
+        services.AddSingleton<IGameStore, EpicStore>();
+        services.AddSingleton<IGameStore, GogStore>();
+        services.AddSingleton<IGameStore, EaAppStore>();
         services.AddSingleton(sp => new EngineDetector(sp.GetService<ILogger<EngineDetector>>()));
         services.AddSingleton(sp => AntiCheatPolicy.Bundled);
         services.AddSingleton<AntiCheatRules>();

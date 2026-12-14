@@ -78,7 +78,9 @@ public static class LocalPackBuilder
     public static string ManifestAgentId(string agentId)
     {
         ArgumentException.ThrowIfNullOrEmpty(agentId);
-        return agentId == "claude" ? "claude-code" : agentId;
+        return agentId == "claude" ? "claude-code"
+            : Core.Llm.LlmConnections.IsLlmId(agentId) ? Core.Llm.LlmConnections.ManifestAgentId
+            : agentId;
     }
 
     /// <summary>The pack ID a new local pack starts from (<see cref="LocalPackStore.FreeId"/> makes it unique).</summary>
@@ -147,10 +149,11 @@ public static class LocalPackBuilder
     public static PackManifest Manifest(LocalPackInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        string? buildId = null;
-        if (input.Game.Id.SteamAppId is not null)
+        // A store game's pack names the build it was made on (Steam's is required); a manual game is matched by files.
+        var buildId = input.Game.Id.IsStore && GameVersion.IsBuildId(input.Game.Version?.BuildId, input.Game.Id.Kind) ? input.Game.Version!.BuildId : null;
+        if (input.Game.Id.SteamAppId is not null && buildId is null)
         {
-            buildId = input.Game.Version?.BuildId is { Length: > 0 } id ? id : throw new ArgumentException("A Steam game's pack needs the game's build ID.", nameof(input));
+            throw new ArgumentException("A Steam game's pack needs the game's build ID.", nameof(input));
         }
 
         var utc = input.Now.ToUniversalTime();
@@ -190,7 +193,26 @@ public static class LocalPackBuilder
             input.Coverage,
             created,
             now,
-            References(input));
+            References(input),
+            GameName(input.Game.Name));
+    }
+
+    /// <summary>The game's name for the manifest: trimmed, cut to <see cref="PackManifestSerializer.MaxGameNameLength"/>; <c>null</c> when blank.</summary>
+    public static string? GameName(string? name)
+    {
+        var trimmed = name?.Trim();
+        if (string.IsNullOrEmpty(trimmed) || trimmed.Length <= PackManifestSerializer.MaxGameNameLength)
+        {
+            return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+        }
+
+        var length = PackManifestSerializer.MaxGameNameLength;
+        if (char.IsHighSurrogate(trimmed[length - 1]))
+        {
+            length--; // never half of a character
+        }
+
+        return trimmed[..length].TrimEnd();
     }
 
     /// <summary>

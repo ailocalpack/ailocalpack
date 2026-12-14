@@ -106,7 +106,7 @@ internal static partial class GenJobCommands
     private static Command BuildRun(OsEnvironment env)
     {
         var game = GameArgument();
-        var agentOption = new Option<string?>("--agent") { Description = $"The agent ({string.Join(", ", AgentAdapters.Ids)}; default: the app's default agent, else claude)." };
+        var agentOption = new Option<string?>("--agent") { Description = $"The agent ({string.Join(", ", AgentAdapters.Ids)}, or one of your models' llm-… IDs; default: the app's default agent, else claude)." };
         var fake = FakeAgentOption();
         var language = new Option<string?>("--lang") { Description = "Target language tag (default: the app's setting, else the OS language)." };
         var review = new Option<bool>("--review-glossary") { Description = "Wait for the player's review after the glossary." };
@@ -183,9 +183,9 @@ internal static partial class GenJobCommands
                 return 1;
             }
 
-            if (recording is null && !AgentAdapters.Ids.Contains(agentId))
+            if (recording is null && !AgentCommand.IsKnown(context.Env, agentId))
             {
-                error.WriteLine($"'{agentId}' is not an agent: use {string.Join(" or ", AgentAdapters.Ids)}.");
+                error.WriteLine($"'{agentId}' is not an agent: use {string.Join(" or ", AgentAdapters.Ids)}, or a model's llm-… ID from Settings → AI agents → Your models.");
                 return 1;
             }
 
@@ -298,7 +298,7 @@ internal static partial class GenJobCommands
                 return 1;
             }
 
-            if (recording is null && !AgentAdapters.Ids.Contains(entry.Job.Agent))
+            if (recording is null && !AgentCommand.IsKnown(context.Env, entry.Job.Agent))
             {
                 error.WriteLine($"The job's agent '{entry.Job.Agent}' is unknown to this version.");
                 return 1;
@@ -335,7 +335,7 @@ internal static partial class GenJobCommands
             {
                 if (!GameId.TryParse(text, out var id))
                 {
-                    error.WriteLine($"'{text}' is not a game ID (steam:<app id> or fp:<64 lowercase hex>).");
+                    error.WriteLine($"'{text}' is not a game ID ({GameId.Forms}).");
                     return 1;
                 }
 
@@ -373,7 +373,7 @@ internal static partial class GenJobCommands
             var error = result.InvocationConfiguration.Error;
             if (!GameId.TryParse(result.GetValue(game)!, out var id))
             {
-                error.WriteLine($"'{result.GetValue(game)}' is not a game ID (steam:<app id> or fp:<64 lowercase hex>).");
+                error.WriteLine($"'{result.GetValue(game)}' is not a game ID ({GameId.Forms}).");
                 return 1;
             }
 
@@ -550,7 +550,7 @@ internal static partial class GenJobCommands
         ? string.Create(CultureInfo.InvariantCulture, $"{Math.Max(1, Math.Round(time.TotalMinutes)):0} min")
         : string.Create(CultureInfo.InvariantCulture, $"{time.TotalHours:0.#} h");
 
-    private static Argument<string> GameArgument() => new("game") { Description = "The game (steam:<app id> or fp:<fingerprint>), as listed by 'games list'." };
+    private static Argument<string> GameArgument() => new("game") { Description = "The game (steam:<app id>, fp:<fingerprint>, epic:<AppName>, gog:<id> or ea:<id>), as listed by 'games list'." };
 
     private static EngineKind? Engine(Game game) => EngineKind.TryParse(game.Engine, out var kind) ? kind : null;
 
@@ -558,7 +558,7 @@ internal static partial class GenJobCommands
     {
         if (!GameId.TryParse(text, out var id))
         {
-            error.WriteLine($"'{text}' is not a game ID (steam:<app id> or fp:<64 lowercase hex>).");
+            error.WriteLine($"'{text}' is not a game ID ({GameId.Forms}).");
             return null;
         }
 

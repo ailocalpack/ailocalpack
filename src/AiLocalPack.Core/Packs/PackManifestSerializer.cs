@@ -22,6 +22,9 @@ public sealed record PackReadResult<T>(T? Value, IReadOnlyList<PackFormatError> 
 public static class PackManifestSerializer
 {
     public const int MaxTitleLength = 80;
+
+    /// <summary>The longest <see cref="PackManifest.GameName"/>.</summary>
+    public const int MaxGameNameLength = 128;
     public const int MaxNameLength = 80;
     public const int MaxNotesLength = 2000;
     public const int MaxVersionLength = 64;
@@ -70,6 +73,7 @@ public static class PackManifestSerializer
             PackManifest.CurrentSchemaVersion,
             manifest.Id,
             manifest.Game.ToString(),
+            manifest.GameName,
             manifest.Language,
             manifest.Title,
             [.. manifest.Authors.Select(a => new PackAuthorJson(a.GitHub, a.Name))],
@@ -111,6 +115,7 @@ public static class PackManifestSerializer
         {
             var id = Slug("id", file.Id);
             var game = GameIdOf(file.Game);
+            var gameName = Text("gameName", file.GameName, MaxGameNameLength, required: false);
             var language = Language("language", file.Language);
             var title = Text("title", file.Title, MaxTitleLength, required: true);
             var authors = Authors(file.Authors);
@@ -130,7 +135,7 @@ public static class PackManifestSerializer
                 ? null
                 : new PackManifest(
                     id!, game!, language!, title!, authors, revisions, status!.Value, agent, builds, recipe, strings, patch,
-                    dependencies, fonts, coverage!, created, updated, references);
+                    dependencies, fonts, coverage!, created, updated, references, gameName);
         }
 
         private string? Slug(string field, string? value, bool required = true)
@@ -241,7 +246,7 @@ public static class PackManifestSerializer
 
             if (!GameId.TryParse(text, out var id))
             {
-                errors.Add("game", $"'{text}' is not a game ID (steam:<app id> or fp:<64 lowercase hex>).");
+                errors.Add("game", $"'{text}' is not a game ID ({GameId.Forms}).");
                 return null;
             }
 
@@ -441,9 +446,11 @@ public static class PackManifestSerializer
                 var buildId = entry.BuildId;
                 if (buildId is not null)
                 {
-                    if (buildId.Length is 0 or > 20 || !buildId.All(char.IsAsciiDigit))
+                    if (!GameVersion.IsBuildId(buildId, game?.Kind))
                     {
-                        errors.Add($"{field}.buildId", $"'{buildId}' is not a build ID (digits).");
+                        errors.Add($"{field}.buildId", game?.Kind == GameIdKind.Steam
+                            ? $"'{buildId}' is not a build ID (digits)."
+                            : $"'{buildId}' is not a build ID (1–{GameVersion.MaxBuildIdLength} printable characters, no spaces or '/').");
                         buildId = null;
                     }
                     else if (game?.Kind == GameIdKind.Fingerprint)

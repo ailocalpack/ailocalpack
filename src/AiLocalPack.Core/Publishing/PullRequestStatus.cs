@@ -30,6 +30,23 @@ public enum CiState
     Failed,
 }
 
+/// <summary>
+/// Whether a revision of someone else's pack waits for its authors (decided 2026-11-26): registry CI merges a revision by
+/// a player who isn't among the merged pack's authors only once one of them approves the PR (a GitHub review), and
+/// labels the PR meanwhile (<see cref="PullRequestStatuses.AwaitingAuthorLabel"/>, <see cref="PullRequestStatuses.AuthorDeclinedLabel"/>).
+/// </summary>
+public enum AuthorReview
+{
+    /// <summary>Nothing to wait for: the player's own pack, a new pack, or an approved revision.</summary>
+    None,
+
+    /// <summary>Waits for an author's approval; nothing happens without one.</summary>
+    Awaiting,
+
+    /// <summary>An author asked for changes: a maintainer decides.</summary>
+    Declined,
+}
+
 public enum CiAnnotationLevel
 {
     Notice,
@@ -46,13 +63,15 @@ public sealed record CiAnnotation(string? Path, CiAnnotationLevel Level, string?
 /// <param name="HeadSha">The PR's head commit (a push to the branch changes it and starts CI again).</param>
 /// <param name="Annotations">The failed checks' annotations when <see cref="Ci"/> is <see cref="CiState.Failed"/>.</param>
 /// <param name="ClosedAt">When it was merged or closed.</param>
+/// <param name="Review">Whether it waits for the pack's authors (an open PR's labels).</param>
 public sealed record PullRequestStatus(
     int Number,
     PullRequestState State,
     string HeadSha,
     CiState Ci,
     IReadOnlyList<CiAnnotation> Annotations,
-    DateTimeOffset? ClosedAt = null);
+    DateTimeOffset? ClosedAt = null,
+    AuthorReview Review = AuthorReview.None);
 
 /// <summary>How <see cref="PullRequestStatusClient.CheckAsync"/> ended.</summary>
 public abstract record PullRequestCheckResult
@@ -109,7 +128,7 @@ public sealed class PullRequestStatusClient(HttpClient http, GitHubOAuthApp app,
                 }
             }
 
-            return new PullRequestCheckResult.Checked(new PullRequestStatus(number, state, head, ci, annotations));
+            return new PullRequestCheckResult.Checked(new PullRequestStatus(number, state, head, ci, annotations, Review: PullRequestStatuses.Review(pull)));
         }
         catch (GitHubApiException e)
         {
@@ -144,6 +163,23 @@ public sealed class PullRequestStatusClient(HttpClient http, GitHubOAuthApp app,
 /// <summary>GitHub's pull request and check run answers read into states (pure).</summary>
 public static class PullRequestStatuses
 {
+    /// <summary>Registry CI's label on a revision PR that waits for an author's approval.</summary>
+    public const string AwaitingAuthorLabel = "awaiting-author";
+
+    /// <summary>Registry CI's label on a revision PR an author asked changes for.</summary>
+    public const string AuthorDeclinedLabel = "author-declined";
+
+    /// <summary>The PR's <see cref="AuthorReview"/> from its labels (declined wins).</summary>
+    public static AuthorReview Review(JsonElement pull)
+    {
+        var labels = Property(pull, "labels") is { ValueKind: JsonValueKind.Array } array
+            ? array.EnumerateArray().Select(l => Text(l, "name")).ToHashSet(StringComparer.Ordinal)
+            : [];
+        return labels.Contains(AuthorDeclinedLabel) ? AuthorReview.Declined
+            : labels.Contains(AwaitingAuthorLabel) ? AuthorReview.Awaiting
+            : AuthorReview.None;
+    }
+
     /// <summary>A pull request's state (merged wins over closed), head SHA and when it was merged or closed.</summary>
     public static (PullRequestState State, string? Head, DateTimeOffset? ClosedAt) Pull(JsonElement pull)
     {
@@ -250,6 +286,12 @@ public enum CiFailureKind
     /// <summary>The pack validator refused a file of the pack (a field of the manifest, the string table…).</summary>
     Pack,
 
+    /// <summary>
+    /// The revision supports fewer platforms than the merged one (task 87, <c>pack validate --base</c>, titled
+    /// <see cref="Packs.PackPlatforms.ProblemField"/>): only a maintainer merges it.
+    /// </summary>
+    Platforms,
+
     /// <summary>A check about the registry itself (index build, schemas, the CLI): not the pack's fault as far as the app can tell.</summary>
     Registry,
 
@@ -274,7 +316,7 @@ public static class CiFailures
     /// The failure annotations that say something (not "Process completed with exit code N"), classified by the first
     /// one: the scope title → <see cref="CiFailureKind.Scope"/>; on the pack's folder (<paramref name="packFolder"/>,
     /// <c>games/&lt;game&gt;/&lt;language&gt;/&lt;id&gt;</c>) titled <c>status</c> → <see cref="CiFailureKind.Status"/>,
-    /// <c>patch</c> → <see cref="CiFailureKind.Patch"/>, else <see cref="CiFailureKind.Pack"/>; anything else →
+    /// <c>patch</c> → <see cref="CiFailureKind.Patch"/>, <c>platforms</c> → <see cref="CiFailureKind.Platforms"/>, else <see cref="CiFailureKind.Pack"/>; anything else →
     /// <see cref="CiFailureKind.Registry"/>; none → <see cref="CiFailureKind.Unknown"/>.
     /// </summary>
     public static CiFailure Explain(IReadOnlyList<CiAnnotation> annotations, string packFolder)
@@ -298,6 +340,7 @@ public static class CiFailures
             {
                 "status" => CiFailureKind.Status,
                 "patch" => CiFailureKind.Patch,
+                Packs.PackPlatforms.ProblemField => CiFailureKind.Platforms,
                 _ => CiFailureKind.Pack,
             },
             _ => CiFailureKind.Registry,
