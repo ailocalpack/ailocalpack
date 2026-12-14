@@ -185,4 +185,21 @@ public sealed class LibraryViewTests
         card.GetVisualDescendants().OfType<TextBlock>().Should().Contain(t => t.Text == "Anti-cheat" && t.IsEffectivelyVisible);
         window.Close();
     });
+
+    [Fact]
+    public Task Toolbar_has_a_rescan_button_before_add_folder() => HeadlessUi.RunAsync(() =>
+    {
+        // Arrange
+        using var services = WithGames(1);
+
+        // Act
+        var window = Open(services);
+
+        // Assert
+        var rescan = Find<Button>(window, "RescanButton");
+        rescan.IsEffectivelyEnabled.Should().BeTrue();
+        ToolTip.GetTip(rescan).Should().Be("Look for new games");
+        rescan.Bounds.Right.Should().BeLessThan(Find<Button>(window, "AddFolderButton").Bounds.Left);
+        window.Close();
+    });
 }

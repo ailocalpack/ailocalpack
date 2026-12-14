@@ -333,6 +333,13 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <!-- Icon-only toolbar button (the library's rescan): as high as it is wide -->
+    <Style Selector="Button.ghost.square">
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
     <!-- Secondary button: transparent with a border; hover lifts to the next surface, the border stays -->
     <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AppSurface2Brush}" />

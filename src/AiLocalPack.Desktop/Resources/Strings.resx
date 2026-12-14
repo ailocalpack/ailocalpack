@@ -221,6 +221,12 @@
   <data name="Library_AddFolder_Tip" xml:space="preserve">
     <value>Add a game folder</value>
   </data>
+  <data name="Library_Rescan_Tip" xml:space="preserve">
+    <value>Look for new games</value>
+  </data>
+  <data name="Library_Rescan_Running" xml:space="preserve">
+    <value>Looking for games…</value>
+  </data>
   <data name="Library_Scanning" xml:space="preserve">
     <value>Looking for games in Steam libraries…</value>
   </data>

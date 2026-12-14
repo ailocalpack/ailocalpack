@@ -7,13 +7,13 @@
              xmlns:set="using:AiLocalPack.Desktop.ViewModels.Settings"
              x:Class="AiLocalPack.Desktop.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
-    <!-- Design §1: toolbar (translate-to language, search, sort, + Folder) and status filter chips over a responsive
+    <!-- Design §1: toolbar (translate-to language, search, sort, rescan, + Folder) and status filter chips over a responsive
          cover grid; scanning, registry offline, empty and no-results states.
          A folder dragged over the library shows a dashed drop zone; dropping it opens the add-folder dialog (design §2). -->
     <Panel x:Name="DropTarget" DragDrop.AllowDrop="True">
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Margin="24,16,24,12" Spacing="12">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
             <ComboBox x:Name="LanguageBox" Classes="toolbar" ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}"
                       AutomationProperties.Name="{l:Loc Library_Language_Label}" ToolTip.Tip="{l:Loc Library_Language_Tip}">
                 <ComboBox.SelectionBoxItemTemplate>
@@ -59,7 +59,13 @@
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>
-            <Button x:Name="AddFolderButton" Grid.Column="3" Classes="ghost" Command="{Binding AddFolderCommand}"
+            <Button x:Name="RescanButton" Grid.Column="3" Classes="ghost square" Command="{Binding RescanCommand}"
+                    ToolTip.Tip="{Binding RescanTip}" AutomationProperties.Name="{Binding RescanTip}">
+                <Viewbox Classes="icon" Classes.spin="{Binding IsScanning}" Width="16" Height="16">
+                    <Path Classes="icon" Data="{StaticResource IconRefresh}" Stroke="{Binding $self.(TextElement.Foreground)}" />
+                </Viewbox>
+            </Button>
+            <Button x:Name="AddFolderButton" Grid.Column="4" Classes="ghost" Command="{Binding AddFolderCommand}"
                     ToolTip.Tip="{l:Loc Library_AddFolder_Tip}" AutomationProperties.Name="{l:Loc Library_AddFolder_Tip}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Viewbox Classes="icon" Width="16" Height="16">

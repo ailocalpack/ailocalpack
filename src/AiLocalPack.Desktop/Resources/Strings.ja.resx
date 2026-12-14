@@ -190,6 +190,12 @@
   <data name="Library_AddFolder_Tip" xml:space="preserve">
     <value>ゲームフォルダーを追加</value>
   </data>
+  <data name="Library_Rescan_Tip" xml:space="preserve">
+    <value>新しいゲームを探す</value>
+  </data>
+  <data name="Library_Rescan_Running" xml:space="preserve">
+    <value>ゲームを探しています…</value>
+  </data>
   <data name="Library_Scanning" xml:space="preserve">
     <value>Steam ライブラリからゲームを探しています…</value>
   </data>

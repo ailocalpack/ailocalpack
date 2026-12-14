@@ -190,6 +190,12 @@
   <data name="Library_AddFolder_Tip" xml:space="preserve">
     <value>게임 폴더 추가</value>
   </data>
+  <data name="Library_Rescan_Tip" xml:space="preserve">
+    <value>새 게임 찾기</value>
+  </data>
+  <data name="Library_Rescan_Running" xml:space="preserve">
+    <value>게임을 찾는 중…</value>
+  </data>
   <data name="Library_Scanning" xml:space="preserve">
     <value>Steam 라이브러리에서 게임을 찾는 중…</value>
   </data>

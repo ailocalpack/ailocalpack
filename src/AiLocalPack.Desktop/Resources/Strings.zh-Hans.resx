@@ -190,6 +190,12 @@
   <data name="Library_AddFolder_Tip" xml:space="preserve">
     <value>添加游戏文件夹</value>
   </data>
+  <data name="Library_Rescan_Tip" xml:space="preserve">
+    <value>查找新游戏</value>
+  </data>
+  <data name="Library_Rescan_Running" xml:space="preserve">
+    <value>正在查找游戏…</value>
+  </data>
   <data name="Library_Scanning" xml:space="preserve">
     <value>正在 Steam 库中查找游戏…</value>
   </data>

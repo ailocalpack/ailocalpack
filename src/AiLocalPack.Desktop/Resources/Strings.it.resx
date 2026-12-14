@@ -196,6 +196,12 @@
   <data name="Library_AddFolder_Tip" xml:space="preserve">
     <value>Aggiungi la cartella di un gioco</value>
   </data>
+  <data name="Library_Rescan_Tip" xml:space="preserve">
+    <value>Cerca nuovi giochi</value>
+  </data>
+  <data name="Library_Rescan_Running" xml:space="preserve">
+    <value>Ricerca dei giochi…</value>
+  </data>
   <data name="Library_Scanning" xml:space="preserve">
     <value>Ricerca dei giochi nelle librerie di Steam…</value>
   </data>

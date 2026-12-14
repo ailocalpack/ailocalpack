@@ -313,4 +313,39 @@ public sealed class LibraryViewModelTests
         // Assert
         vm.GameCount.Should().Be("2 games");
     }
+
+    [Fact]
+    public async Task Rescan_shows_a_game_installed_since_the_start()
+    {
+        // Arrange
+        SteamFixture? steam = null;
+        using var services = TestServices.Build(steam: s => steam = s.AddGame(10, "Celeste"));
+        var vm = Create(services);
+        steam!.AddGame(11, "Hades");
+
+        // Act
+        await vm.RescanCommand.ExecuteAsync(null);
+
+        // Assert
+        Names(vm).Should().Equal("Celeste", "Hades");
+    }
+
+    [Fact]
+    public void Rescan_is_off_while_a_scan_runs()
+    {
+        // Arrange
+        using var services = WithGames("Celeste");
+        var library = services.GetRequiredService<GameLibrary>();
+        var vm = Create(services);
+        bool? canRescan = null;
+        library.StateChanged += (_, _) => canRescan ??= library.IsScanning ? vm.RescanCommand.CanExecute(null) : null;
+
+        // Act
+        library.Refresh();
+
+        // Assert
+        canRescan.Should().BeFalse();
+        vm.RescanCommand.CanExecute(null).Should().BeTrue();
+        vm.RescanTip.Should().Be("Look for new games");
+    }
 }

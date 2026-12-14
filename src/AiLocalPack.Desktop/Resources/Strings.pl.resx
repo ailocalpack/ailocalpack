@@ -196,6 +196,12 @@
   <data name="Library_AddFolder_Tip" xml:space="preserve">
     <value>Dodaj folder gry</value>
   </data>
+  <data name="Library_Rescan_Tip" xml:space="preserve">
+    <value>Szukaj nowych gier</value>
+  </data>
+  <data name="Library_Rescan_Running" xml:space="preserve">
+    <value>Szukanie gier…</value>
+  </data>
   <data name="Library_Scanning" xml:space="preserve">
     <value>Szukam gier w bibliotekach Steam…</value>
   </data>

@@ -266,6 +266,18 @@ public sealed partial class LibraryViewModel : PageViewModel
         }
     }
 
+    /// <summary>
+    /// The toolbar's refresh button: scans Steam and the manual folders again (a game installed since the start shows
+    /// up, a removed one goes). Off while a scan runs; the scanning banner tells it is under way.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanRescan))]
+    private Task RescanAsync() => _library.RefreshAsync();
+
+    private bool CanRescan() => !IsScanning;
+
+    /// <summary>The refresh button's tooltip: "Look for new games", or "Looking for games…" while a scan runs.</summary>
+    public string RescanTip => _localizer[IsScanning ? nameof(Strings.Library_Rescan_Running) : nameof(Strings.Library_Rescan_Tip)];
+
     [RelayCommand]
     private void DismissCatalogDamaged() => CatalogDamagedDismissed = true;
 
@@ -465,6 +477,8 @@ public sealed partial class LibraryViewModel : PageViewModel
         OnPropertyChanged(nameof(HasNoResults));
         OnPropertyChanged(nameof(ShowCatalogDamaged));
         OnPropertyChanged(nameof(ShowFilters));
+        OnPropertyChanged(nameof(RescanTip));
+        RescanCommand.NotifyCanExecuteChanged();
     }
 
     private void UpdateVisible()
@@ -523,6 +537,7 @@ public sealed partial class LibraryViewModel : PageViewModel
         OnPropertyChanged(nameof(GameCount));
         OnPropertyChanged(nameof(NoResultsText));
         OnPropertyChanged(nameof(CatalogDamagedText));
+        OnPropertyChanged(nameof(RescanTip));
         UpdateVisible();
     }
 

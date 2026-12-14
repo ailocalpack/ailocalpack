@@ -193,6 +193,12 @@
   <data name="Library_AddFolder_Tip" xml:space="preserve">
     <value>Oyun klasörü ekle</value>
   </data>
+  <data name="Library_Rescan_Tip" xml:space="preserve">
+    <value>Yeni oyunları ara</value>
+  </data>
+  <data name="Library_Rescan_Running" xml:space="preserve">
+    <value>Oyunlar aranıyor…</value>
+  </data>
   <data name="Library_Scanning" xml:space="preserve">
     <value>Steam kütüphanelerinde oyunlar aranıyor…</value>
   </data>

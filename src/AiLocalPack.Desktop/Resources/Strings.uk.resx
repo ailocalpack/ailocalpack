@@ -196,6 +196,12 @@
   <data name="Library_AddFolder_Tip" xml:space="preserve">
     <value>Додати папку з грою</value>
   </data>
+  <data name="Library_Rescan_Tip" xml:space="preserve">
+    <value>Знайти нові ігри</value>
+  </data>
+  <data name="Library_Rescan_Running" xml:space="preserve">
+    <value>Шукаємо ігри…</value>
+  </data>
   <data name="Library_Scanning" xml:space="preserve">
     <value>Шукаємо ігри в бібліотеках Steam…</value>
   </data>
