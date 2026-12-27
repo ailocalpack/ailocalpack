@@ -4351,6 +4351,12 @@
   <data name="Fix_Attach_PickScreenshot" xml:space="preserve">
     <value>エージェントに送るスクリーンショットを選択</value>
   </data>
+  <data name="Fix_Attach_Open" xml:space="preserve">
+    <value>{0} を開く</value>
+  </data>
+  <data name="Fix_Attach_OpenFailed" xml:space="preserve">
+    <value>この画像を開けません。ファイルが削除されたか、壊れている可能性があります。</value>
+  </data>
   <data name="Fix_Attach_Remove" xml:space="preserve">
     <value>{0} を外す</value>
   </data>

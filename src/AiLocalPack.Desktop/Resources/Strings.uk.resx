@@ -4603,6 +4603,12 @@
   <data name="Fix_Attach_PickScreenshot" xml:space="preserve">
     <value>Виберіть знімок екрана для агента</value>
   </data>
+  <data name="Fix_Attach_Open" xml:space="preserve">
+    <value>Відкрити {0}</value>
+  </data>
+  <data name="Fix_Attach_OpenFailed" xml:space="preserve">
+    <value>Не вдалося відкрити зображення. Можливо, файл видалено або пошкоджено.</value>
+  </data>
   <data name="Fix_Attach_Remove" xml:space="preserve">
     <value>Прибрати {0}</value>
   </data>

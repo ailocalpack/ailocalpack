@@ -44,6 +44,7 @@
         <!-- Dialogs, shown over the window by IDialogService -->
         <DataTemplate DataType="add:AddGameDialogViewModel"><views:AddGameDialogView /></DataTemplate>
         <DataTemplate DataType="dialogs:ConfirmDialogViewModel"><views:ConfirmDialogView /></DataTemplate>
+        <DataTemplate DataType="dialogs:ScreenshotDialogViewModel"><views:ScreenshotDialogView /></DataTemplate>
         <DataTemplate DataType="install:InstallConfirmDialogViewModel"><views:InstallConfirmDialogView /></DataTemplate>
         <DataTemplate DataType="install:InstallDetailsDialogViewModel"><views:InstallDetailsDialogView /></DataTemplate>
         <DataTemplate DataType="gen:GenerationCancelDialogViewModel"><views:GenerationCancelDialogView /></DataTemplate>

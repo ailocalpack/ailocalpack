@@ -4351,6 +4351,12 @@
   <data name="Fix_Attach_PickScreenshot" xml:space="preserve">
     <value>에이전트에게 보낼 스크린샷 선택</value>
   </data>
+  <data name="Fix_Attach_Open" xml:space="preserve">
+    <value>{0} 열기</value>
+  </data>
+  <data name="Fix_Attach_OpenFailed" xml:space="preserve">
+    <value>이 이미지를 열 수 없습니다. 파일이 삭제되었거나 손상되었을 수 있습니다.</value>
+  </data>
   <data name="Fix_Attach_Remove" xml:space="preserve">
     <value>{0} 제거</value>
   </data>

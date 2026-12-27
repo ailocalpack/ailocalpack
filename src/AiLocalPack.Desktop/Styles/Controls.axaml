@@ -2119,6 +2119,43 @@
     </Style>
     <Style Selector="Border.fixAttach Path.icon"><Setter Property="Stroke" Value="{DynamicResource AppMutedBrush}" /></Style>
     <Style Selector="Border.fixAttach.bad Path.icon"><Setter Property="Stroke" Value="{DynamicResource AppBadBrush}" /></Style>
+    <Style Selector="Border.fixAttach.picture"><Setter Property="Padding" Value="4,4,4,4" /></Style>
+    <!-- A screenshot's thumbnail (Fix with AI): the whole picture, a click opens it; small = in the composer's chip -->
+    <Style Selector="Button.fixShot">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinWidth" Value="64" />
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource AppSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBorderStrongBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.fixShot /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Button.fixShot:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.fixShot:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppAccentBrush}" />
+    </Style>
+    <Style Selector="Button.fixShot Path.icon"><Setter Property="Stroke" Value="{DynamicResource AppMutedBrush}" /></Style>
+    <Style Selector="Button.fixShot Image">
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="MaxWidth" Value="280" />
+        <Setter Property="MaxHeight" Value="160" />
+    </Style>
+    <Style Selector="Button.fixShot.small">
+        <Setter Property="MinWidth" Value="40" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="Button.fixShot.small Image">
+        <Setter Property="MaxWidth" Value="96" />
+        <Setter Property="MaxHeight" Value="44" />
+    </Style>
     <Style Selector="Border.fixComposer">
         <Setter Property="Padding" Value="12,10" />
         <Setter Property="CornerRadius" Value="14" />

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using AiLocalPack.Core.Games;
 using AiLocalPack.Core.Generation;
 using AiLocalPack.Core.Packs;
+using AiLocalPack.Desktop.Dialogs;
 using AiLocalPack.Desktop.Generation;
 using AiLocalPack.Desktop.Install;
 using AiLocalPack.Desktop.Localization;
@@ -22,10 +23,18 @@ public sealed record FixSystemItem(string Text, bool IsBad, IRelayCommand? NotCr
     public bool HasNotCrash => NotCrashCommand is not null;
 }
 
-/// <summary>The player's request (right, accent tint) with its attachment chips.</summary>
+/// <summary>The player's request (right, accent tint): its screenshots as pictures, its other attachments as chips.</summary>
 public sealed record FixPlayerItem(string Text, IReadOnlyList<FixAttachmentChip> Attachments) : FixItem
 {
-    public bool HasAttachments => Attachments.Count > 0;
+    /// <summary>The screenshots whose file is still there: shown as thumbnails that open.</summary>
+    public IReadOnlyList<FixAttachmentChip> Pictures { get; } = [.. Attachments.Where(a => a.HasPicture)];
+
+    /// <summary>Everything else (a screenshot whose file is gone too).</summary>
+    public IReadOnlyList<FixAttachmentChip> Chips { get; } = [.. Attachments.Where(a => !a.HasPicture)];
+
+    public bool HasPictures => Pictures.Count > 0;
+
+    public bool HasChips => Chips.Count > 0;
 }
 
 /// <summary>One item of the conversation thread.</summary>
@@ -43,10 +52,14 @@ public sealed record FixTile(string Title, string Value, bool IsOk, bool IsBad);
 /// <summary>An answer the agent offers to its question; a click sends it.</summary>
 public sealed record FixChoice(string Text, IRelayCommand Command);
 
-/// <summary>An attachment chip: kind icon, name, small detail; ✕ while it can still be removed (the composer's).</summary>
+/// <summary>
+/// An attachment chip: kind icon (a screenshot: its thumbnail, a click opens it full size), name, small detail; ✕ while
+/// it can still be removed (the composer's).
+/// </summary>
 public sealed class FixAttachmentChip
 {
-    public FixAttachmentChip(FixAttachment attachment, string name, string detail, Action<FixAttachmentChip>? remove, string removeName = "")
+    public FixAttachmentChip(FixAttachment attachment, string name, string detail, Action<FixAttachmentChip>? remove, string removeName = "",
+        Action<FixAttachmentChip>? open = null, string openName = "")
     {
         Attachment = attachment;
         Name = name;
@@ -54,6 +67,9 @@ public sealed class FixAttachmentChip
         CanRemove = remove is not null;
         RemoveName = removeName;
         RemoveCommand = new RelayCommand(() => remove?.Invoke(this), () => remove is not null);
+        PicturePath = attachment is { Kind: FixAttachmentKind.Screenshot, Path: { Length: > 0 } path } && File.Exists(path) ? path : null;
+        OpenName = openName;
+        OpenCommand = new RelayCommand(() => open?.Invoke(this), () => open is not null && HasPicture);
     }
 
     public FixAttachment Attachment { get; }
@@ -74,6 +90,17 @@ public sealed class FixAttachmentChip
         FixAttachmentKind.Strings => "IconType",
         _ => "IconBox",
     };
+
+    /// <summary>The screenshot's file in the job's attachments; <c>null</c> for another kind or when the file is gone.</summary>
+    public string? PicturePath { get; }
+
+    public bool HasPicture => PicturePath is not null;
+
+    /// <summary>"Open menu.png", the thumbnail's tooltip and its name for screen readers.</summary>
+    public string OpenName { get; }
+
+    /// <summary>Shows the screenshot full size (<see cref="ScreenshotDialogViewModel"/>).</summary>
+    public IRelayCommand OpenCommand { get; }
 
     public bool CanRemove { get; }
 
@@ -192,6 +219,7 @@ public sealed partial class FixViewModel : ObservableObject
     private readonly LocalPacks _localPacks;
     private readonly Localizer _localizer;
     private readonly IFilePicker? _picker;
+    private readonly IDialogService _dialogs;
     private readonly Action<LocalPack> _publish;
     private readonly string _agentName;
     private FixView? _view;
@@ -204,7 +232,7 @@ public sealed partial class FixViewModel : ObservableObject
     [ObservableProperty]
     private bool _isDraftsOpen;
 
-    public FixViewModel(Game game, FixService fixes, InstallFlow install, LocalPacks localPacks, Localizer localizer, IFilePicker? picker, Action<LocalPack> publish, string agentName)
+    public FixViewModel(Game game, FixService fixes, InstallFlow install, LocalPacks localPacks, Localizer localizer, IFilePicker? picker, IDialogService dialogs, Action<LocalPack> publish, string agentName)
     {
         _game = game;
         _fixes = fixes;
@@ -212,6 +240,7 @@ public sealed partial class FixViewModel : ObservableObject
         _localPacks = localPacks;
         _localizer = localizer;
         _picker = picker;
+        _dialogs = dialogs;
         _publish = publish;
         _agentName = agentName;
         SendCommand = new AsyncRelayCommand(SendAsync, () => CanSend);
@@ -457,7 +486,19 @@ public sealed partial class FixViewModel : ObservableObject
         }
 
         var (name, detail) = ChipTexts(attachment, _view?.Pack.Report.DraftNumber ?? 1);
-        Attachments.Add(new FixAttachmentChip(attachment, name, detail, c => Attachments.Remove(c), _localizer.Format(nameof(Strings.Fix_Attach_Remove), name)));
+        Attachments.Add(Chip(attachment, name, detail, c => Attachments.Remove(c)));
+    }
+
+    private FixAttachmentChip Chip(FixAttachment attachment, string name, string detail, Action<FixAttachmentChip>? remove) =>
+        new(attachment, name, detail, remove, _localizer.Format(nameof(Strings.Fix_Attach_Remove), name),
+            OpenPicture, _localizer.Format(nameof(Strings.Fix_Attach_Open), attachment.Name));
+
+    private void OpenPicture(FixAttachmentChip chip)
+    {
+        if (chip.PicturePath is { } path)
+        {
+            _dialogs.Show<ScreenshotDialogViewModel>(new ScreenshotRequest(chip.Attachment.Name, path));
+        }
     }
 
     private (string Name, string Detail) ChipTexts(FixAttachment attachment, int draft) => attachment.Kind switch
@@ -597,7 +638,7 @@ public sealed partial class FixViewModel : ObservableObject
         foreach (var turn in view.State.Turns)
         {
             timed.Add((turn.At, 2, turn.Kind == FixTurnKind.Player
-                ? new FixPlayerItem(turn.Text, [.. turn.Attachments.Select(a => { var (n, d) = ChipTexts(a, DraftAt(view, turn.At)); return new FixAttachmentChip(a, n, d, null); })])
+                ? new FixPlayerItem(turn.Text, [.. turn.Attachments.Select(a => { var (n, d) = ChipTexts(a, DraftAt(view, turn.At)); return Chip(a, n, d, null); })])
                 : Agent(view, turn, working: false)));
         }
 

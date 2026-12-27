@@ -1,4 +1,5 @@
 using AiLocalPack.Core.Generation;
+using AiLocalPack.Desktop.Dialogs;
 using AiLocalPack.Desktop.Navigation;
 using AiLocalPack.Desktop.Services;
 using AiLocalPack.Desktop.Tests.Install;
@@ -84,5 +85,43 @@ public sealed class FixPasteTests
 
         // Assert
         (attached, fix.Attachments.Any(a => a.Attachment.Kind == FixAttachmentKind.Screenshot)).Should().Be((false, false));
+    }
+
+    [Fact]
+    public async Task An_attached_screenshot_opens_full_size()
+    {
+        // Arrange
+        var (bed, fix, picker) = await ComposerAsync();
+        using var _bed = bed;
+        picker.Clipboard = new ClipboardImage(null, Png);
+        await fix.PasteImageAsync();
+        var chip = fix.Attachments.Single(a => a.HasPicture);
+
+        // Act
+        chip.OpenCommand.Execute(null);
+
+        // Assert
+        bed.Services.GetRequiredService<IDialogService>().Current.Should().BeOfType<ScreenshotDialogViewModel>()
+            .Which.Path.Should().Be(chip.Attachment.Path);
+    }
+
+    [Fact]
+    public void A_request_shows_its_screenshots_as_pictures_and_the_rest_as_chips()
+    {
+        // Arrange
+        using var dir = new TempDir();
+        dir.File("menu.png", "png");
+        FixAttachmentChip Chip(FixAttachment attachment) => new(attachment, attachment.Name, "", null, open: _ => { });
+        var there = Chip(new FixAttachment(FixAttachmentKind.Screenshot, "menu.png", dir.Combine("menu.png")));
+        var gone = Chip(new FixAttachment(FixAttachmentKind.Screenshot, "gone.png", dir.Combine("gone.png")));
+        var changes = Chip(FixAttachment.Changes());
+
+        // Act
+        var item = new FixPlayerItem("Look", [there, gone, changes]);
+
+        // Assert
+        item.Pictures.Should().Equal(there);
+        item.Chips.Should().Equal(gone, changes);
+        gone.OpenCommand.CanExecute(null).Should().BeFalse();
     }
 }

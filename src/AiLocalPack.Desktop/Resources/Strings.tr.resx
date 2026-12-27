@@ -4477,6 +4477,12 @@
   <data name="Fix_Attach_PickScreenshot" xml:space="preserve">
     <value>Ajan için bir ekran görüntüsü seç</value>
   </data>
+  <data name="Fix_Attach_Open" xml:space="preserve">
+    <value>{0} aç</value>
+  </data>
+  <data name="Fix_Attach_OpenFailed" xml:space="preserve">
+    <value>Bu görsel açılamıyor. Dosya silinmiş veya bozulmuş olabilir.</value>
+  </data>
   <data name="Fix_Attach_Remove" xml:space="preserve">
     <value>{0} kaldır</value>
   </data>

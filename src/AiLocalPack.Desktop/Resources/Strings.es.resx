@@ -4603,6 +4603,12 @@
   <data name="Fix_Attach_PickScreenshot" xml:space="preserve">
     <value>Elige una captura para el agente</value>
   </data>
+  <data name="Fix_Attach_Open" xml:space="preserve">
+    <value>Abrir {0}</value>
+  </data>
+  <data name="Fix_Attach_OpenFailed" xml:space="preserve">
+    <value>No se puede abrir esta imagen. Puede que el archivo se haya eliminado o esté dañado.</value>
+  </data>
   <data name="Fix_Attach_Remove" xml:space="preserve">
     <value>Quitar {0}</value>
   </data>

@@ -4515,6 +4515,12 @@
   <data name="Fix_Attach_PickScreenshot" xml:space="preserve">
     <value>Choose a screenshot for the agent</value>
   </data>
+  <data name="Fix_Attach_Open" xml:space="preserve">
+    <value>Open {0}</value>
+  </data>
+  <data name="Fix_Attach_OpenFailed" xml:space="preserve">
+    <value>This picture can't be opened. The file may have been deleted or damaged.</value>
+  </data>
   <data name="Fix_Attach_Remove" xml:space="preserve">
     <value>Remove {0}</value>
   </data>

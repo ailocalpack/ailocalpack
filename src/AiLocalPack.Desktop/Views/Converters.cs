@@ -18,7 +18,7 @@ public sealed class ResourceKeyConverter : IValueConverter
 }
 
 /// <summary>
-/// A PNG or JPEG file on this machine as a picture (the test run's screenshots), decoded at most 640 pixels wide;
+/// A PNG or JPEG file on this machine as a picture (the test run's screenshots, the ones the player attached), decoded at most 640 pixels wide;
 /// <c>null</c> for a missing or unreadable file. Decoded pictures are kept by path and write time.
 /// </summary>
 public sealed class FileBitmapConverter : IValueConverter

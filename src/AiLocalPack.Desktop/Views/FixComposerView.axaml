@@ -37,9 +37,18 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="gp:FixAttachmentChip">
-                                <Border Classes="fixAttach" Classes.bad="{Binding IsBad}">
+                                <Border Classes="fixAttach" Classes.bad="{Binding IsBad}" Classes.picture="{Binding HasPicture}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Viewbox Classes="icon" Width="14" Height="14">
+                                        <Button x:Name="FixAttachmentOpen" Classes="fixShot small" Command="{Binding OpenCommand}" IsVisible="{Binding HasPicture}"
+                                                AutomationProperties.Name="{Binding OpenName}" ToolTip.Tip="{Binding OpenName}">
+                                            <Panel>
+                                                <Viewbox Classes="icon" Width="16" Height="16">
+                                                    <Path Classes="icon" Data="{StaticResource IconImage}" />
+                                                </Viewbox>
+                                                <Image RenderOptions.BitmapInterpolationMode="HighQuality" Source="{Binding PicturePath, Converter={x:Static views:FileBitmapConverter.Instance}}" />
+                                            </Panel>
+                                        </Button>
+                                        <Viewbox Classes="icon" Width="14" Height="14" IsVisible="{Binding !HasPicture}">
                                             <Path Classes="icon" Data="{Binding Icon, Converter={x:Static views:ResourceKeyConverter.Instance}}" />
                                         </Viewbox>
                                         <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding Name}" VerticalAlignment="Center" />

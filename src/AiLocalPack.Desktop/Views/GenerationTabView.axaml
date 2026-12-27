@@ -971,7 +971,26 @@
                                     <Border Classes="fixPlayer">
                                         <StackPanel Spacing="8">
                                             <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="14" />
-                                            <ItemsControl ItemsSource="{Binding Attachments}" IsVisible="{Binding HasAttachments}">
+                                            <!-- Screenshots as pictures; a click opens one full size -->
+                                            <ItemsControl x:Name="FixPictures" ItemsSource="{Binding Pictures}" IsVisible="{Binding HasPictures}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="gp:FixAttachmentChip">
+                                                        <Button x:Name="FixPictureOpen" Classes="fixShot" Command="{Binding OpenCommand}"
+                                                                AutomationProperties.Name="{Binding OpenName}" ToolTip.Tip="{Binding OpenName}">
+                                                            <Panel>
+                                                                <Viewbox Classes="icon" Width="20" Height="20">
+                                                                    <Path Classes="icon" Data="{StaticResource IconImage}" />
+                                                                </Viewbox>
+                                                                <Image RenderOptions.BitmapInterpolationMode="HighQuality" Source="{Binding PicturePath, Converter={x:Static views:FileBitmapConverter.Instance}}" />
+                                                            </Panel>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <ItemsControl ItemsSource="{Binding Chips}" IsVisible="{Binding HasChips}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>

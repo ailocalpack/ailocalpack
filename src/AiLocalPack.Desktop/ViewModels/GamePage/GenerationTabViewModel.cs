@@ -382,7 +382,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         }
 
         _fixFor = result.Result.Job.Id;
-        Fix = new FixViewModel(_game, _fixes, _install, _localPacks, _localizer, _picker, PublishPack, AgentInfo.Of(result.Result.Job.Agent).Name);
+        Fix = new FixViewModel(_game, _fixes, _install, _localPacks, _localizer, _picker, _dialogs, PublishPack, AgentInfo.Of(result.Result.Job.Agent).Name);
         result.Fold(IsResultFolded);
     }
 
