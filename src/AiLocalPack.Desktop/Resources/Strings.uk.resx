@@ -1891,6 +1891,9 @@
   <data name="Activity_ReadAll" xml:space="preserve">
     <value>Прочитати все</value>
   </data>
+  <data name="Activity_ClearAll" xml:space="preserve">
+    <value>Очистити все</value>
+  </data>
   <data name="Activity_Settings" xml:space="preserve">
     <value>Налаштування сповіщень</value>
   </data>

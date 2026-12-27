@@ -1828,6 +1828,9 @@
   <data name="Activity_ReadAll" xml:space="preserve">
     <value>Alle gelesen</value>
   </data>
+  <data name="Activity_ClearAll" xml:space="preserve">
+    <value>Alle entfernen</value>
+  </data>
   <data name="Activity_Settings" xml:space="preserve">
     <value>Benachrichtigungseinstellungen</value>
   </data>

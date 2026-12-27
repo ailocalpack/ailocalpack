@@ -1765,6 +1765,9 @@
   <data name="Activity_ReadAll" xml:space="preserve">
     <value>全部已读</value>
   </data>
+  <data name="Activity_ClearAll" xml:space="preserve">
+    <value>全部清除</value>
+  </data>
   <data name="Activity_Settings" xml:space="preserve">
     <value>通知设置</value>
   </data>

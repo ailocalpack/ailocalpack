@@ -27,6 +27,7 @@ public sealed class ActivityStore
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private List<ActivityEvent>? _events;
+    private List<string> _clearedKeys = [];
     private List<ActivityTask> _tasks = [];
     private bool _canSave = true;
 
@@ -97,7 +98,7 @@ public sealed class ActivityStore
 
     /// <summary>
     /// Adds an event; <c>false</c> (nothing added) when one with the same <see cref="ActivityEvent.Key"/> is known already,
-    /// whatever happened to it since (set aside, hidden).
+    /// whatever happened to it since (set aside, hidden, cleared).
     /// </summary>
     public bool Add(ActivityEvent activity)
     {
@@ -105,7 +106,8 @@ public sealed class ActivityStore
         lock (_lock)
         {
             var events = Loaded();
-            if (events.Any(e => e.Id == activity.Id || (activity.Key is not null && e.Key == activity.Key)))
+            if (events.Any(e => e.Id == activity.Id || (activity.Key is not null && e.Key == activity.Key))
+                || (activity.Key is not null && _clearedKeys.Contains(activity.Key)))
             {
                 return false;
             }
@@ -151,6 +153,29 @@ public sealed class ActivityStore
 
     /// <summary>✕ on a feed event. A decision can't be hidden: it is set aside first (<see cref="DecideLater"/>).</summary>
     public void Hide(string id) => Change(id, e => e.IsDecision ? e : e with { IsHidden = true, IsRead = true });
+
+    /// <summary>
+    /// <c>Clear all</c>: every feed event deleted, those hidden by ✕ too; decisions are never cleared by it. Only the
+    /// events' keys stay (the newest <see cref="MaxFeed"/>), so a known finding doesn't come back.
+    /// </summary>
+    public void ClearFeed()
+    {
+        lock (_lock)
+        {
+            var events = Loaded();
+            // Oldest first, like the keys kept from earlier clears.
+            var keys = events.Where(e => !e.IsDecision).Select(e => e.Key).OfType<string>().Reverse().ToList();
+            if (events.RemoveAll(e => !e.IsDecision) == 0)
+            {
+                return;
+            }
+
+            _clearedKeys = [.. _clearedKeys.Concat(keys).Distinct().TakeLast(MaxFeed)];
+            Save();
+        }
+
+        RaiseChanged();
+    }
 
     /// <summary>🕑 <i>Decide later</i>: the decision moves into the feed, read.</summary>
     public void DecideLater(string id) => Change(id, e => e.IsDecision ? e with { IsDecision = false, IsRead = true } : e);
@@ -296,6 +321,7 @@ public sealed class ActivityStore
             _canSave = false;
         }
 
+        _clearedKeys = [.. (file.ClearedKeys ?? []).OfType<string>()];
         var events = new List<ActivityEvent>();
         foreach (var entry in file.Events ?? [])
         {
@@ -337,7 +363,7 @@ public sealed class ActivityStore
 
         try
         {
-            var file = new ActivityFile(CurrentSchemaVersion, [.. Loaded().Select(ToJson)]);
+            var file = new ActivityFile(CurrentSchemaVersion, [.. Loaded().Select(ToJson)], _clearedKeys.Count == 0 ? null : _clearedKeys);
             AtomicFile.WriteAllBytes(_file, JsonSerializer.SerializeToUtf8Bytes(file, ActivityJsonContext.Default.ActivityFile));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

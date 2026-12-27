@@ -174,6 +174,23 @@ public sealed class ActivityPanelViewModelTests
     }
 
     [Fact]
+    public void Clear_all_empties_the_feed_and_keeps_the_decisions()
+    {
+        // Arrange
+        using var services = Services();
+        Store(services).Add(Event("installed"));
+        Store(services).Add(Event("week", ago: TimeSpan.FromDays(4)));
+        Store(services).Add(Event("broken", ActivityEventKind.PackIncompatible));
+        var panel = Panel(services);
+
+        // Act
+        panel.ClearAllCommand.Execute(null);
+
+        // Assert
+        (panel.HasFeed, panel.HasOlder, panel.Days.Count, panel.Decisions.Count).Should().Be((false, false, 0, 1));
+    }
+
+    [Fact]
     public void Decide_later_moves_the_card_into_the_feed()
     {
         // Arrange

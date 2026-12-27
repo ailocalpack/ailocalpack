@@ -1891,6 +1891,9 @@
   <data name="Activity_ReadAll" xml:space="preserve">
     <value>Marcar tudo como lido</value>
   </data>
+  <data name="Activity_ClearAll" xml:space="preserve">
+    <value>Limpar tudo</value>
+  </data>
   <data name="Activity_Settings" xml:space="preserve">
     <value>Configurações de notificação</value>
   </data>

@@ -88,6 +88,15 @@
                     ToolTip.Tip="{l:Loc Activity_Settings}" AutomationProperties.Name="{l:Loc Activity_Settings}">
                 <Viewbox Classes="icon" Width="16" Height="16"><Path Classes="icon" Data="{StaticResource IconSettings}" /></Viewbox>
             </Button>
+            <Button x:Name="ClearAllButton" DockPanel.Dock="Right" Classes="link" Command="{Binding ClearAllCommand}" IsVisible="{Binding HasFeed}"
+                    VerticalAlignment="Center" Margin="0,0,4,0">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Viewbox Classes="icon" Width="14" Height="14">
+                        <Path Classes="icon" Data="{StaticResource IconTrash}" Stroke="{DynamicResource AppAccentBrush}" />
+                    </Viewbox>
+                    <TextBlock Text="{l:Loc Activity_ClearAll}" FontSize="13" />
+                </StackPanel>
+            </Button>
             <Button x:Name="ReadAllButton" DockPanel.Dock="Right" Classes="link" Command="{Binding ReadAllCommand}" IsVisible="{Binding HasUnread}"
                     VerticalAlignment="Center" Margin="0,0,4,0">
                 <StackPanel Orientation="Horizontal" Spacing="6">

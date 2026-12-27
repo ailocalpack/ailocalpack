@@ -134,6 +134,53 @@ public sealed class ActivityStoreTests : IDisposable
     }
 
     [Fact]
+    public void Clear_feed_empties_the_feed_and_keeps_the_decisions()
+    {
+        // Arrange
+        var store = Store();
+        store.Add(Event("installed"));
+        store.Add(Event("older", minutesAgo: 5000));
+        store.Add(Decision("broken"));
+
+        // Act
+        store.ClearFeed();
+
+        // Assert
+        Store().Events.Select(e => e.Id).Should().Equal("broken");
+    }
+
+    [Fact]
+    public void Same_key_is_added_once_after_clearing_and_a_restart()
+    {
+        // Arrange
+        var store = Store();
+        store.Add(Event("first", key: "k"));
+        store.ClearFeed();
+
+        // Act
+        var added = Store().Add(Event("second", key: "k"));
+
+        // Assert
+        added.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Clear_feed_deletes_the_events_from_the_file()
+    {
+        // Arrange
+        var store = Store();
+        store.Add(Event("installed") with { Detail = "some reason" });
+        store.Add(Event("dismissed"));
+        store.Hide("dismissed");
+
+        // Act
+        store.ClearFeed();
+
+        // Assert
+        File.ReadAllText(_paths.ActivityFile).Should().NotContainAny("installed", "some reason", "dismissed");
+    }
+
+    [Fact]
     public void Same_key_is_added_once_even_after_decide_later()
     {
         // Arrange

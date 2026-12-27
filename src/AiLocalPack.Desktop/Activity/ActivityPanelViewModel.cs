@@ -30,8 +30,8 @@ namespace AiLocalPack.Desktop.Activity;
 /// <summary>
 /// The Activity panel under 🔔 (design §5, task 38): <i>Needs your decision</i> (cards with a tone stripe, the fixing
 /// action, 🕑 <i>Decide later</i>), <i>Running</i> (the install in progress; the startup checks while they run), the feed
-/// by day (<i>Today</i>, <i>Yesterday</i>, older days behind <i>Show N more</i>; unread dot, ✕), <c>Read all</c> (never
-/// clears decisions), ⚙ → Settings → General. A row opens its game's page. The 🔔 badge: amber with the number of
+/// by day (<i>Today</i>, <i>Yesterday</i>, older days behind <i>Show N more</i>; unread dot, ✕), <c>Read all</c> and
+/// <c>Clear all</c> (neither touches decisions), ⚙ → Settings → General. A row opens its game's page. The 🔔 badge: amber with the number of
 /// decisions, otherwise running + unread. Follows the <see cref="ActivityStore"/> (on the UI thread) and the UI language.
 /// </summary>
 public sealed partial class ActivityPanelViewModel : ObservableObject
@@ -157,6 +157,10 @@ public sealed partial class ActivityPanelViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HasUnread { get; set; }
 
+    /// <summary>The feed has events, older days behind <i>Show N more</i> included: <c>Clear all</c> shows.</summary>
+    [ObservableProperty]
+    public partial bool HasFeed { get; set; }
+
     [ObservableProperty]
     public partial bool IsEmpty { get; set; }
 
@@ -182,6 +186,9 @@ public sealed partial class ActivityPanelViewModel : ObservableObject
 
     [RelayCommand]
     private void ReadAll() => _store.MarkAllRead();
+
+    [RelayCommand]
+    private void ClearAll() => _store.ClearFeed();
 
     [RelayCommand]
     private void ShowOlder()
@@ -268,6 +275,7 @@ public sealed partial class ActivityPanelViewModel : ObservableObject
 
         OlderCount = days.Where(d => d.Kind == ActivityDayKind.Earlier).Sum(d => d.Events.Count);
         HasUnread = feed.Any(e => !e.IsRead);
+        HasFeed = feed.Count > 0;
         OnPropertyChanged(nameof(HasDecisions));
         OnPropertyChanged(nameof(DecisionCount));
     }

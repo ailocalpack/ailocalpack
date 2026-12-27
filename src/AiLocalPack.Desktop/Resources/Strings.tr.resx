@@ -1828,6 +1828,9 @@
   <data name="Activity_ReadAll" xml:space="preserve">
     <value>Tümünü okundu say</value>
   </data>
+  <data name="Activity_ClearAll" xml:space="preserve">
+    <value>Tümünü temizle</value>
+  </data>
   <data name="Activity_Settings" xml:space="preserve">
     <value>Bildirim ayarları</value>
   </data>

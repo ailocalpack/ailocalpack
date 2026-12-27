@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 namespace AiLocalPack.Core.Activity;
 
 /// <summary>On-disk shape of <c>activity.json</c>, kept apart from the domain types.</summary>
-internal sealed record ActivityFile(int SchemaVersion, IReadOnlyList<ActivityEventJson?>? Events);
+/// <param name="ClearedKeys">Keys of the events <c>Clear all</c> deleted, oldest first.</param>
+internal sealed record ActivityFile(int SchemaVersion, IReadOnlyList<ActivityEventJson?>? Events, IReadOnlyList<string?>? ClearedKeys = null);
 
 /// <param name="Kind">The <see cref="ActivityEventKind"/> name, camelCase (<c>packInstalled</c>).</param>
 internal sealed record ActivityEventJson(
