@@ -238,4 +238,47 @@ public sealed class ClaudeCodeCommandLineTests
         // Assert
         arguments.Should().Contain(["--restricted", "--permission-mode", "dontAsk"]);
     }
+
+    [Fact]
+    public void With_somebody_to_ask_what_isnt_allowed_goes_to_the_permission_tool()
+    {
+        // Arrange
+        var request = Request with
+        {
+            BuiltinTools = new HashSet<AgentBuiltinTool> { AgentBuiltinTool.ReadFiles, AgentBuiltinTool.EditFiles, AgentBuiltinTool.RunCommands, AgentBuiltinTool.WebSearch },
+            McpServers = [Toolkit],
+            PermissionTool = "mcp__toolkit__ask_player",
+        };
+
+        // Act
+        var arguments = ClaudeCodeCommandLine.Arguments(request, null, null, version: "2.1.325");
+
+        // Assert
+        (ValueAfter(arguments, "--permission-mode"), ValueAfter(arguments, "--permission-prompts"), ValueAfter(arguments, "--permission-prompt-tool"), ValueAfter(arguments, "--allowedTools"))
+            .Should().Be(("manual", "host", "mcp__toolkit__ask_player", "Read,Glob,Grep,Edit(./**),mcp__toolkit"));
+    }
+
+    [Theory]
+    [InlineData("2.1.325", true)]
+    [InlineData("2.1.300", false)]
+    public void Compaction_is_asked_for_only_where_the_flag_is_known(string version, bool expected)
+    {
+        // Act
+        var arguments = ClaudeCodeCommandLine.Arguments(Request with { CompactAt = 120_000 }, null, null, version: version);
+
+        // Assert
+        arguments.Contains("--autocompact").Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("C:\\Games\\Portal 2", "//c/Games/Portal 2")]
+    [InlineData("/home/p/game/", "//home/p/game")]
+    public void A_read_only_folder_is_denied_for_editing(string folder, string rule)
+    {
+        // Act
+        var settings = JsonDocument.Parse(ClaudeCodeCommandLine.Settings(Request with { ReadOnlyFolders = [folder] })).RootElement;
+
+        // Assert
+        settings.GetProperty("permissions").GetProperty("deny")[0].GetString().Should().Be($"Edit({rule}/**)");
+    }
 }

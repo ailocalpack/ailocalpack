@@ -245,4 +245,29 @@ public sealed class LlmAgentAdapterTests : IDisposable
         // Assert
         (events.OfType<AgentDone>().Single().Outcome, _tools.Disposed).Should().Be((AgentOutcome.Cancelled, true));
     }
+
+    [Fact]
+    public async Task A_session_that_is_gone_is_reported_as_lost()
+    {
+        // Act
+        var events = await RunAsync(Adapter(), Request() with { ResumeSessionId = new string('a', 32) });
+
+        // Assert
+        (events.OfType<AgentError>().Single().Kind, _server.Sent.Count).Should().Be((AgentErrorKind.SessionLost, 0));
+    }
+
+    [Fact]
+    public async Task A_long_conversation_is_replaced_by_the_models_summary()
+    {
+        // Arrange
+        _server.Text("The player wants shorter names.").Text("Done.");
+
+        // Act
+        var events = await RunAsync(Adapter(), Request(new string('x', 400)) with { CompactAt = 50 });
+
+        // Assert
+        var sent = _server.Sent[1]["messages"]!.AsArray();
+        (events.OfType<AgentCompacted>().Count(), sent.Count, sent[1]!["content"]!.GetValue<string>().Contains("The player wants shorter names.", StringComparison.Ordinal))
+            .Should().Be((1, 2, true));
+    }
 }

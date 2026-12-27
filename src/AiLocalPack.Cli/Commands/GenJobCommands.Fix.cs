@@ -12,7 +12,8 @@ namespace AiLocalPack.Cli.Commands;
 /// <summary>
 /// Fixes with AI (task 75): <c>gen fix &lt;game&gt; "&lt;request&gt;" [--attach &lt;file&gt;]… [--fake-agent]</c> sends a
 /// request about the game's last translation to its job's agent and prints the answer (steps, reply, choices, the new
-/// draft or the plan); <c>gen fix &lt;game&gt; --approve | --drop</c> applies or drops the plan waiting for the player;
+/// draft or the plan), asking in the terminal what the agent may do beyond its folder (<c>--allow</c>,
+/// <see cref="ConsolePermissions"/>); <c>gen fix &lt;game&gt; --approve | --drop</c> applies or drops the plan waiting for the player;
 /// <c>gen drafts &lt;game&gt; [--back &lt;n&gt;]</c> lists the drafts and the conversation, or makes draft n current again.
 /// </summary>
 internal static partial class GenJobCommands
@@ -26,8 +27,10 @@ internal static partial class GenJobCommands
         var attach = new Option<string[]>("--attach") { Description = "A screenshot (png, jpg, webp…) or a log file to send with the request; repeatable.", AllowMultipleArgumentsPerToken = false };
         var approve = new Option<bool>("--approve") { Description = "Apply the plan the agent left for a large change (builds the next draft)." };
         var drop = new Option<bool>("--drop") { Description = "Drop the plan the agent left (change nothing)." };
+        var allow = new Option<string[]>("--allow") { Description = "What the agent may do without asking: game (play it), screen, web, command, or all; repeatable. Else it asks in the terminal, and without one it does none of that.", AllowMultipleArgumentsPerToken = true };
+        allow.AcceptOnlyFromAmong("game", "screen", "web", "command", "all");
         var fake = FakeAgentOption();
-        var command = new Command("fix", "Ask the agent to fix the game's last translation; each change builds the next draft.") { game, request, attach, approve, drop, fake };
+        var command = new Command("fix", "Ask the agent to fix the game's last translation; each change builds the next draft.") { game, request, attach, approve, drop, allow, fake };
         command.SetAction(async (result, cancellationToken) =>
         {
             var output = result.InvocationConfiguration.Output;
@@ -60,7 +63,7 @@ internal static partial class GenJobCommands
             }
 
             var plan = new StagePlan(recording is null ? entry.Job.Agent : FakeAgentAdapter.AgentId, recording, null, null);
-            var fixer = context.Fixer(plan);
+            var fixer = context.Fixer(plan, ConsolePermissions.For(result.GetValue(allow) ?? [], output));
             var fixFiles = new FixFiles(entry.Folder);
             var progress = new Progress<FixProgress>(_ => { });
             try

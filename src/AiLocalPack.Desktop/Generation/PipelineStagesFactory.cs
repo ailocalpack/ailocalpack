@@ -31,7 +31,8 @@ public sealed class PipelineStagesFactory(
     SettingsStore settings,
     IGameTestRunner testRunner,
     GameViews views,
-    Agents.ILlmHost llms) : IGenerationStagesFactory, IFixRunnerFactory
+    Agents.ILlmHost llms,
+    AgentPermissionDesk permissions) : IGenerationStagesFactory, IFixRunnerFactory
 {
     public GenerationStages Create(Game game, GenerationJobEntry entry)
     {
@@ -46,7 +47,7 @@ public sealed class PipelineStagesFactory(
     {
         var (agent, build) = AgentAndBuild(game, entry);
         var stage = new BuildStage(game, agent, tools, build);
-        return new FixRunner(game, agent, stage, localPacks, TimeProvider.System, stage.TestRunServices);
+        return new FixRunner(game, agent, stage, localPacks, TimeProvider.System, stage.TestRunServices, permissions);
     }
 
     private (PipelineAgent Agent, BuildServices Build) AgentAndBuild(Game game, GenerationJobEntry entry)

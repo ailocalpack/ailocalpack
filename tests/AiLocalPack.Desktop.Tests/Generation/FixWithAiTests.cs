@@ -23,7 +23,7 @@ namespace AiLocalPack.Desktop.Tests.Generation;
 /// draft and offers a fix (Activity, header, prefilled request), and the conversation under the result sends requests
 /// and shows the agent's steps, answers, new drafts and plans.
 /// </summary>
-public sealed class FixWithAiTests
+public sealed partial class FixWithAiTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 9, 20, 0, 0, TimeSpan.Zero);
 
@@ -220,7 +220,7 @@ public sealed class FixWithAiTests
         _ = fix.SendCommand.ExecuteAsync(null);
 
         // Assert
-        await Until(() => fix.IsRunning && fix.Items.ToArray().OfType<FixAgentItem>().Any(a => a.IsWorking && a.Steps.Any(s => s.Text == "Looked through the strings")));
+        await Until(() => fix.IsRunning && fix.Items.ToArray().OfType<FixAgentItem>().Any(a => a.IsWorking && a.Feed!.Entries.ToArray().OfType<FixFeedStep>().Any(s => s.Text == "Looked through the strings")));
         (fix.StopCommand.CanExecute(null), fix.ShowSend).Should().Be((true, false));
         fix.StopCommand.Execute(null);
         await Until(() => !fix.IsRunning);

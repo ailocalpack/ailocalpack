@@ -22,6 +22,9 @@ public interface IGameProbe
 
     /// <summary>The game's largest visible window as a picture, or <c>null</c> when it has none (yet) or it can't be taken.</summary>
     GameFrame? Capture(int processId);
+
+    /// <summary>Everything the player's screens show, or <c>null</c> when it can't be taken.</summary>
+    GameFrame? CaptureScreen() => null;
 }
 
 /// <summary>A picture of the game's window: <paramref name="Pixels"/> = BGRA rows, top first.</summary>
@@ -60,13 +63,19 @@ public sealed record GameFrame(int Width, int Height, byte[] Pixels)
         }
     }
 
+    /// <summary>The size <see cref="SavePng"/> gives the picture.</summary>
+    public (int Width, int Height) SizeWithin(int maxWidth)
+    {
+        var scale = Width > maxWidth ? (double)maxWidth / Width : 1;
+        return (Math.Max(1, (int)(Width * scale)), Math.Max(1, (int)(Height * scale)));
+    }
+
     /// <summary>Writes the frame as a PNG, scaled down to at most <paramref name="maxWidth"/> pixels wide.</summary>
     /// <exception cref="IOException">The file can't be written.</exception>
     public void SavePng(string path, int maxWidth = 1280)
     {
         var scale = Width > maxWidth ? (double)maxWidth / Width : 1;
-        var w = Math.Max(1, (int)(Width * scale));
-        var h = Math.Max(1, (int)(Height * scale));
+        var (w, h) = SizeWithin(maxWidth);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         using var file = File.Create(path);
         Png.Write(file, w, h, (x, y) =>
@@ -236,7 +245,15 @@ internal sealed class WindowsGameProbe : IGameProbe
         return Grab(window, width, height, print: false) ?? frame;
     }
 
-    private static GameFrame? Grab(IntPtr window, int width, int height, bool print)
+    public GameFrame? CaptureScreen()
+    {
+        // The virtual screen: every monitor.
+        var width = GetSystemMetrics(78);
+        var height = GetSystemMetrics(79);
+        return width < 8 || height < 8 ? null : Grab(IntPtr.Zero, width, height, print: false, new Point { X = GetSystemMetrics(76), Y = GetSystemMetrics(77) });
+    }
+
+    private static GameFrame? Grab(IntPtr window, int width, int height, bool print, Point origin = default)
     {
         var source = GetDC(print ? window : IntPtr.Zero);
         if (source == IntPtr.Zero)
@@ -256,8 +273,7 @@ internal sealed class WindowsGameProbe : IGameProbe
             }
             else
             {
-                var origin = new Point { X = 0, Y = 0 };
-                ok = ClientToScreen(window, ref origin) && BitBlt(memory, 0, 0, width, height, source, origin.X, origin.Y, SrcCopy);
+                ok = (window == IntPtr.Zero || ClientToScreen(window, ref origin)) && BitBlt(memory, 0, 0, width, height, source, origin.X, origin.Y, SrcCopy);
             }
 
             if (!ok)
@@ -287,7 +303,7 @@ internal sealed class WindowsGameProbe : IGameProbe
     }
 
     /// <summary>The process and every process it started (the game may be a launcher's child).</summary>
-    private static HashSet<int> Tree(int root)
+    internal static HashSet<int> Tree(int root)
     {
         var tree = new HashSet<int> { root };
         var snapshot = CreateToolhelp32Snapshot(Th32csSnapProcess, 0);
@@ -331,7 +347,7 @@ internal sealed class WindowsGameProbe : IGameProbe
         return tree;
     }
 
-    private static IntPtr MainWindow(HashSet<int> processes)
+    internal static IntPtr MainWindow(HashSet<int> processes)
     {
         var best = IntPtr.Zero;
         long bestArea = 0;
@@ -429,6 +445,9 @@ internal sealed class WindowsGameProbe : IGameProbe
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr handle);
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
 
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);

@@ -5104,4 +5104,118 @@
   <data name="Gen_Start_JobOpen" xml:space="preserve">
     <value>このゲームの別の翻訳がまだ完了していません。先に完了させるか、その会話を削除してください。</value>
   </data>
+  <data name="Fix_Permission_Game" xml:space="preserve">
+    <value>{0} がゲームをプレイしようとしています</value>
+  </data>
+  <data name="Fix_Permission_Game_Note" xml:space="preserve">
+    <value>エージェントがゲームを起動し、ウィンドウを見ながらキーやマウスを操作して翻訳を確認します。その間はマウスとキーボードに触れないでください。終わるとゲームは閉じ、ファイルは元に戻ります。</value>
+  </data>
+  <data name="Fix_Permission_Screen" xml:space="preserve">
+    <value>{0} が画面を見ようとしています</value>
+  </data>
+  <data name="Fix_Permission_Screen_Note" xml:space="preserve">
+    <value>画面全体の画像が、開いているものすべてと一緒に {0} に送られます。見せたくないものは先に閉じてください。</value>
+  </data>
+  <data name="Fix_Permission_Web" xml:space="preserve">
+    <value>{0} がウェブを使おうとしています</value>
+  </data>
+  <data name="Fix_Permission_Web_Note" xml:space="preserve">
+    <value>この検索語またはアドレスがインターネットに送信されます。</value>
+  </data>
+  <data name="Fix_Permission_Command" xml:space="preserve">
+    <value>{0} がコマンドを実行しようとしています</value>
+  </data>
+  <data name="Fix_Permission_Command_Note" xml:space="preserve">
+    <value>あなたの権限で、サンドボックスなしでこのパソコン上で実行されます。</value>
+  </data>
+  <data name="Fix_Permission_File" xml:space="preserve">
+    <value>{0} がファイルを変更しようとしています</value>
+  </data>
+  <data name="Fix_Permission_File_Note" xml:space="preserve">
+    <value>このファイルはエージェント自身のフォルダーの外にあります。</value>
+  </data>
+  <data name="Fix_Permission_Tool" xml:space="preserve">
+    <value>{0} が別のツールを使おうとしています</value>
+  </data>
+  <data name="Fix_Permission_Once" xml:space="preserve">
+    <value>今回だけ許可</value>
+  </data>
+  <data name="Fix_Permission_Conversation" xml:space="preserve">
+    <value>この会話では許可</value>
+  </data>
+  <data name="Fix_Permission_Deny" xml:space="preserve">
+    <value>許可しない</value>
+  </data>
+  <data name="Fix_Permission_Allowed" xml:space="preserve">
+    <value>許可しました: {0}</value>
+  </data>
+  <data name="Fix_Permission_Refused" xml:space="preserve">
+    <value>許可しませんでした: {0}</value>
+  </data>
+  <data name="Fix_Permission_Name_Game" xml:space="preserve">
+    <value>ゲームのプレイ</value>
+  </data>
+  <data name="Fix_Permission_Name_Screen" xml:space="preserve">
+    <value>画面の閲覧</value>
+  </data>
+  <data name="Fix_Permission_Name_Web" xml:space="preserve">
+    <value>ウェブの利用</value>
+  </data>
+  <data name="Fix_Permission_Name_Command" xml:space="preserve">
+    <value>コマンドの実行</value>
+  </data>
+  <data name="Fix_Permission_Name_File" xml:space="preserve">
+    <value>ファイルの変更</value>
+  </data>
+  <data name="Fix_Permission_Name_Tool" xml:space="preserve">
+    <value>別のツールの利用</value>
+  </data>
+  <data name="Fix_Feed_Show" xml:space="preserve">
+    <value>エージェントの作業 ({0})</value>
+  </data>
+  <data name="Fix_Feed_Compacted" xml:space="preserve">
+    <value>これまでの会話をエージェント用に要約しました。ここの内容は失われません</value>
+  </data>
+  <data name="Fix_Feed_Picture" xml:space="preserve">
+    <value>エージェントが見た画面</value>
+  </data>
+  <data name="Fix_Queued" xml:space="preserve">
+    <value>{0} が終わると送信されます</value>
+  </data>
+  <data name="Fix_Queued_Remove" xml:space="preserve">
+    <value>取り消す</value>
+  </data>
+  <data name="Fix_Placeholder_Running" xml:space="preserve">
+    <value>気づいたことを書いてください。{0} が終わると送信されます</value>
+  </data>
+  <data name="Fix_Step_GameStart" xml:space="preserve">
+    <value>ゲームを起動</value>
+  </data>
+  <data name="Fix_Step_GameLook" xml:space="preserve">
+    <value>ゲームを確認</value>
+  </data>
+  <data name="Fix_Step_GameAct" xml:space="preserve">
+    <value>ゲームを操作</value>
+  </data>
+  <data name="Fix_Step_GameStop" xml:space="preserve">
+    <value>ゲームを終了</value>
+  </data>
+  <data name="Fix_Step_ScreenLook" xml:space="preserve">
+    <value>画面の画像を要求</value>
+  </data>
+  <data name="Fix_Step_WebSearch" xml:space="preserve">
+    <value>ウェブを検索</value>
+  </data>
+  <data name="Fix_Step_WebFetch" xml:space="preserve">
+    <value>ウェブページを開いた</value>
+  </data>
+  <data name="Activity_Event_AgentAsks" xml:space="preserve">
+    <value>エージェントが許可を求めています</value>
+  </data>
+  <data name="Activity_Detail_AgentAsks" xml:space="preserve">
+    <value>「AI で作成」で回答を待っています</value>
+  </data>
+  <data name="Activity_Action_Answer" xml:space="preserve">
+    <value>回答する</value>
+  </data>
 </root>

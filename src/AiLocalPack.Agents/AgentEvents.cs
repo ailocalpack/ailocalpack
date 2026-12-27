@@ -26,6 +26,14 @@ public sealed record AgentToolCall(string Id, string Name, string Input) : Agent
 /// <param name="IsError"><c>true</c> when the tool failed.</param>
 public sealed record AgentToolResult(string CallId, string Output, bool IsError) : AgentEvent;
 
+/// <summary>
+/// The agent shortened its own conversation (Claude Code's compaction, the summary of one of the player's own models):
+/// what was said before is now a summary, and the session goes on.
+/// </summary>
+/// <param name="Before">Tokens of the conversation before, when the agent says.</param>
+/// <param name="After">Tokens after, when it says.</param>
+public sealed record AgentCompacted(long? Before, long? After) : AgentEvent;
+
 /// <summary>Tokens (and cost, when the agent reports it) used so far by a turn or by the whole run.</summary>
 public sealed record AgentUsage(long InputTokens, long OutputTokens, long CacheReadTokens = 0, long CacheWriteTokens = 0, decimal? CostUsd = null)
     : AgentEvent;
@@ -70,6 +78,9 @@ public enum AgentErrorKind
 
     /// <summary>The run needs the agent's sandbox for its commands, which can't start on this machine; it ran nothing.</summary>
     SandboxUnavailable,
+
+    /// <summary>The session of <see cref="AgentRunRequest.ResumeSessionId"/> is gone (deleted, cleaned up); it ran nothing.</summary>
+    SessionLost,
 
     /// <summary>An error the agent itself reported (API error, refused tool…).</summary>
     Reported,

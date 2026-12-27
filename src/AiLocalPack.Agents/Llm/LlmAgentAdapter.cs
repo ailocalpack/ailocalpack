@@ -11,7 +11,9 @@ namespace AiLocalPack.Agents.Llm;
 /// <param name="MaxTurns">Answers the model may give in one run before it is stopped.</param>
 /// <param name="RetryDelays">Waits before trying a failed request again (server or network trouble), one per retry.</param>
 /// <param name="MaxToolOutput">Characters of a tool's output the model gets; the rest is cut with a note.</param>
-public sealed record LlmRunOptions(int MaxTurns, IReadOnlyList<TimeSpan> RetryDelays, int MaxToolOutput)
+/// <param name="CompactAt">Tokens a conversation may hold before it is summarized when the request asks for compaction
+/// (<see cref="AgentRunRequest.CompactAt"/>, the smaller of the two): many local models have small context windows.</param>
+public sealed record LlmRunOptions(int MaxTurns, IReadOnlyList<TimeSpan> RetryDelays, int MaxToolOutput, int CompactAt = 48_000)
 {
     public static LlmRunOptions Default { get; } = new(200, [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)], 60_000);
 }
@@ -23,7 +25,10 @@ public sealed record LlmRunOptions(int MaxTurns, IReadOnlyList<TimeSpan> RetryDe
 /// last answer is the result. It has no built-in file, edit or command tools and no sandbox, so a request that needs them
 /// (the agent's own reader for an unknown engine) ends at once with <see cref="AgentErrorKind.StartFailed"/>; web search
 /// isn't offered (a diagnostic says so). A session is the conversation saved as JSON in the working folder
-/// (<c>.llm-sessions/&lt;id&gt;.json</c>), so a fix run can resume it. Keeps the <see cref="IAgentAdapter"/> contract:
+/// (<c>.llm-sessions/&lt;id&gt;.json</c>), so a fix run can resume it; a session that is gone is
+/// <see cref="AgentErrorKind.SessionLost"/>. With <see cref="AgentRunRequest.CompactAt"/> a conversation that grew past the
+/// limit is replaced by the model's own summary of it and the last request (<see cref="AgentCompacted"/>); when the
+/// summary fails the run goes on with the whole conversation. Keeps the <see cref="IAgentAdapter"/> contract:
 /// the stream never throws and ends with one <see cref="AgentDone"/>; a refused key is <see cref="AgentOutcome.SignedOut"/>,
 /// a 429 <see cref="AgentOutcome.LimitReached"/>.
 /// </summary>
@@ -65,6 +70,9 @@ public sealed class LlmAgentAdapter(
             ? new AgentAuthStatus(AgentAuthState.SignedOut, Detail: "No API key is saved for this model.")
             : new AgentAuthStatus(AgentAuthState.SignedIn, Connection.Host);
     }
+
+    /// <summary>No file or command tools, and nothing that asks for permission.</summary>
+    public AgentAbilities AbilitiesOf(AgentInstallation installation) => new(BuiltinTools: false, RelaysPermissions: false);
 
     public async IAsyncEnumerable<AgentEvent> RunAsync(AgentInstallation installation, AgentRunRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
@@ -131,7 +139,13 @@ public sealed class LlmAgentAdapter(
 
         var client = new OpenAiChatClient(http, Connection.BaseUrl, key);
         var model = request.Model ?? Connection.Model;
-        var (sessionId, messages) = StartSession(request);
+        if (StartSession(request) is not var (sessionId, messages))
+        {
+            const string message = "The conversation's saved session is gone.";
+            emit(new AgentError(AgentErrorKind.SessionLost, message));
+            return new AgentDone(AgentOutcome.Failed, Message: message);
+        }
+
         emit(new AgentSessionStarted(sessionId, model));
 
         ILlmToolHost toolHost;
@@ -148,8 +162,24 @@ public sealed class LlmAgentAdapter(
         await using (toolHost.ConfigureAwait(false))
         {
             string? last = null;
+            long? size = null;
+            var compact = true;
             for (var turn = 0; turn < _options.MaxTurns; turn++)
             {
+                if (compact && request.CompactAt is { } asked && (size ?? Estimate(messages)) is var tokens && tokens > Math.Min(asked, _options.CompactAt))
+                {
+                    if (await CompactAsync(client, model, messages, request.Prompt, emit, cancellationToken).ConfigureAwait(false))
+                    {
+                        size = null;
+                        emit(new AgentCompacted(tokens, Estimate(messages)));
+                        Save(request.WorkingDirectory, sessionId, messages);
+                    }
+                    else
+                    {
+                        compact = false;
+                    }
+                }
+
                 LlmReply reply;
                 try
                 {
@@ -164,6 +194,7 @@ public sealed class LlmAgentAdapter(
                 if (reply.Usage is { } usage)
                 {
                     emit(new AgentUsage(usage.InputTokens - usage.CachedTokens, usage.OutputTokens, usage.CachedTokens));
+                    size = usage.InputTokens + usage.OutputTokens;
                 }
 
                 messages.Add(OpenAiChatClient.AssistantMessage(reply));
@@ -198,6 +229,49 @@ public sealed class LlmAgentAdapter(
             return new AgentDone(AgentOutcome.Failed, Result: last, Message: stopped);
         }
     }
+
+    private const string SummaryRequest =
+        "Stop working for a moment: this conversation got long and will be replaced by your summary of it. Write that summary now, for yourself: "
+        + "what the player asked for and decided, what you found out about the game and its files, what you changed (keys, terms, scripts) and why, "
+        + "what was tried and didn't work, and what is still to do. Be complete but short, plain text, no tool calls.";
+
+    /// <summary>
+    /// Replaces everything but the system prompt with the model's summary and the request it is working on. False (and
+    /// <paramref name="messages"/> as they were) when it gave none.
+    /// </summary>
+    private async Task<bool> CompactAsync(OpenAiChatClient client, string model, List<JsonObject> messages, string prompt, Action<AgentEvent> emit, CancellationToken cancellationToken)
+    {
+        LlmReply reply;
+        try
+        {
+            reply = await CompleteWithRetriesAsync(client, model, [.. messages, OpenAiChatClient.UserMessage(SummaryRequest)], [], emit, cancellationToken).ConfigureAwait(false);
+        }
+        catch (LlmRequestException e)
+        {
+            emit(new AgentDiagnostic($"The conversation couldn't be shortened: {e.Message}"));
+            return false;
+        }
+
+        if (reply.Usage is { } usage)
+        {
+            emit(new AgentUsage(usage.InputTokens - usage.CachedTokens, usage.OutputTokens, usage.CachedTokens));
+        }
+
+        if (string.IsNullOrWhiteSpace(reply.Content))
+        {
+            return false;
+        }
+
+        messages.RemoveAll(m => m["role"]?.GetValue<string>() != "system");
+        messages.Add(OpenAiChatClient.UserMessage(
+            $"Summary of our conversation so far (you wrote it):\n\n{reply.Content.Trim()}\n\nThe request you are working on now:\n\n{prompt}\n\nGo on from where the summary ends."));
+        return true;
+    }
+
+    /// <summary>About how many tokens the messages take before the server said (three UTF-8 bytes each: Cyrillic and CJK take more than English).</summary>
+    private static long Estimate(List<JsonObject> messages) => messages.Sum(m => (long)System.Text.Encoding.UTF8.GetByteCount(m.ToJsonString(Plain))) / 3;
+
+    private static readonly JsonSerializerOptions Plain = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private async Task<LlmReply> CompleteWithRetriesAsync(
         OpenAiChatClient client, string model, List<JsonObject> messages, IReadOnlyList<LlmTool> tools, Action<AgentEvent> emit, CancellationToken cancellationToken)
@@ -239,11 +313,17 @@ public sealed class LlmAgentAdapter(
         }
     }
 
-    /// <summary>A new conversation, or the saved one of <see cref="AgentRunRequest.ResumeSessionId"/> with the new task added.</summary>
-    private static (string SessionId, List<JsonObject> Messages) StartSession(AgentRunRequest request)
+    /// <summary>A new conversation, or the saved one of <see cref="AgentRunRequest.ResumeSessionId"/> with the new task added; <c>null</c> = that one is gone.</summary>
+    private static (string SessionId, List<JsonObject> Messages)? StartSession(AgentRunRequest request)
     {
-        if (request.ResumeSessionId is { } resume && Load(request.WorkingDirectory, resume) is { Count: > 0 } saved)
+        if (request.ResumeSessionId is { } resume)
         {
+            if (Load(request.WorkingDirectory, resume) is not { Count: > 0 } saved)
+            {
+                return null;
+            }
+
+            CloseOpenCalls(saved);
             if (request.SystemPrompt is { } newSystem)
             {
                 saved.RemoveAll(m => m["role"]?.GetValue<string>() == "system");
@@ -262,6 +342,21 @@ public sealed class LlmAgentAdapter(
 
         messages.Add(OpenAiChatClient.UserMessage(request.Prompt));
         return (Guid.NewGuid().ToString("N"), messages);
+    }
+
+    /// <summary>A run stopped between a model's tool calls and their results left calls nobody answered, which servers refuse: answer them.</summary>
+    private static void CloseOpenCalls(List<JsonObject> messages)
+    {
+        if (messages.FindLastIndex(m => m["role"]?.GetValue<string>() == "assistant") is not (>= 0 and var at) || messages[at]["tool_calls"] is not JsonArray calls)
+        {
+            return;
+        }
+
+        var answered = messages.Skip(at + 1).Select(m => m["tool_call_id"]?.GetValue<string>()).ToHashSet();
+        foreach (var id in calls.Select(c => c?["id"]?.GetValue<string>()).OfType<string>().Where(id => !answered.Contains(id)))
+        {
+            messages.Add(OpenAiChatClient.ToolMessage(id, "(stopped before it finished)"));
+        }
     }
 
     internal static string SessionPath(string workingDirectory, string sessionId)

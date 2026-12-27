@@ -14,7 +14,7 @@ namespace AiLocalPack.Desktop.Tests.Generation;
 /// <summary>The result card, the Fix with AI thread with its docked composer, and Packs → Mine rendered headless at 1280×800 (tasks 55, 75, 76).</summary>
 public sealed class GenerationResultViewTests
 {
-    private static (MainWindow Window, GamePageViewModel Page) Open(InstallBed bed, GamePageTab tab)
+    internal static (MainWindow Window, GamePageViewModel Page) Open(InstallBed bed, GamePageTab tab)
     {
         var window = new MainWindow { DataContext = bed.Services.GetRequiredService<MainWindowViewModel>(), Width = 1280, Height = 800 };
         window.Show();

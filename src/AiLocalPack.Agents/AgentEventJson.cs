@@ -13,6 +13,7 @@ namespace AiLocalPack.Agents;
 /// {"type":"toolCall","id":"t1","name":"extract","input":{…}}   {"type":"toolResult","id":"t1","output":"…","isError":false}
 /// {"type":"usage","inputTokens":1,"outputTokens":2,"cacheReadTokens":0,"cacheWriteTokens":0,"costUsd":0.01}
 /// {"type":"limit","resetsAt":"2026-11-08T18:00:00Z","message":"…"}   {"type":"error","kind":"signedOut","message":"…"}
+/// {"type":"compacted","before":100000,"after":2400}
 /// {"type":"diagnostic","text":"…"}   {"type":"done","outcome":"succeeded","result":"…","message":null,"exitCode":0}
 /// </code>
 /// Enum values are camelCase; unknown properties are ignored.
@@ -52,6 +53,19 @@ public static class AgentEventJson
                     w.WriteString("id", r.CallId);
                     w.WriteString("output", r.Output);
                     w.WriteBoolean("isError", r.IsError);
+                    break;
+                case AgentCompacted k:
+                    w.WriteString("type", "compacted");
+                    if (k.Before is { } before)
+                    {
+                        w.WriteNumber("before", before);
+                    }
+
+                    if (k.After is { } after)
+                    {
+                        w.WriteNumber("after", after);
+                    }
+
                     break;
                 case AgentUsage u:
                     w.WriteString("type", "usage");
@@ -154,6 +168,7 @@ public static class AgentEventJson
                     RequiredString(root, "name"),
                     root.TryGetProperty("input", out var input) && input.ValueKind != JsonValueKind.Null ? input.GetRawText() : "{}"),
                 "toolResult" => new AgentToolResult(RequiredString(root, "id"), OptionalString(root, "output") ?? string.Empty, OptionalBool(root, "isError")),
+                "compacted" => new AgentCompacted(OptionalCount(root, "before"), OptionalCount(root, "after")),
                 "usage" => new AgentUsage(
                     Count(root, "inputTokens"),
                     Count(root, "outputTokens"),
@@ -235,6 +250,9 @@ public static class AgentEventJson
 
     private static bool OptionalBool(JsonElement root, string property) =>
         root.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.True;
+
+    private static long? OptionalCount(JsonElement root, string property) =>
+        root.TryGetProperty(property, out var value) && value.ValueKind != JsonValueKind.Null ? Count(root, property) : null;
 
     private static long Count(JsonElement root, string property)
     {

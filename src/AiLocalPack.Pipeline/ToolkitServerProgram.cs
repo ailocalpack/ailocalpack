@@ -1,5 +1,6 @@
 using AiLocalPack.Agents;
 using AiLocalPack.Core.Background;
+using AiLocalPack.Core.Generation;
 using AiLocalPack.Core.Storage;
 using AiLocalPack.Mcp;
 
@@ -36,7 +37,8 @@ public sealed class ToolkitServerProgram
     /// <summary>The server of one job: confined to <paramref name="root"/>, storing into <paramref name="jobFolder"/>.</summary>
     /// <param name="reader">The job's <see cref="Core.Generation.GenerationOptions.Reader"/> (<c>--tool</c>), so the agent's tools read the game as the job does.</param>
     /// <param name="testRuns">Offer <c>test_run</c> with this many game runs (a fix with AI), or <c>null</c>.</param>
-    public AgentMcpServer For(string root, string jobFolder, string language, string? reader = null, int? testRuns = null)
+    /// <param name="appTools">What the app does for the agent meanwhile (<c>--app-tools</c>).</param>
+    public AgentMcpServer For(string root, string jobFolder, string language, string? reader = null, int? testRuns = null, AgentAppToolsOffer appTools = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
         ArgumentException.ThrowIfNullOrWhiteSpace(jobFolder);
@@ -44,10 +46,10 @@ public sealed class ToolkitServerProgram
         return new AgentMcpServer(
             ToolkitServerLaunch.AgentServerName,
             _app.Executable,
-            _app.With([.. _mode, "--root", Path.GetFullPath(root), "--job", Path.GetFullPath(jobFolder), "--lang", language, .. reader is null ? Array.Empty<string>() : ["--tool", reader], .. testRuns is { } runs ? ["--test-runs", runs.ToString(System.Globalization.CultureInfo.InvariantCulture)] : Array.Empty<string>()]))
+            _app.With([.. _mode, "--root", Path.GetFullPath(root), "--job", Path.GetFullPath(jobFolder), "--lang", language, .. reader is null ? Array.Empty<string>() : ["--tool", reader], .. testRuns is { } runs ? ["--test-runs", runs.ToString(System.Globalization.CultureInfo.InvariantCulture)] : Array.Empty<string>(), .. appTools.IsEmpty ? Array.Empty<string>() : ["--app-tools", appTools.ToString()]]))
         {
             Environment = Environment,
-            ToolTimeout = testRuns is null ? null : TestRunTools.AnswerTimeout + TimeSpan.FromMinutes(1),
+            ToolTimeout = testRuns is null && appTools.IsEmpty ? null : TestRunTools.AnswerTimeout + TimeSpan.FromMinutes(1),
         };
     }
 

@@ -29,7 +29,7 @@ public sealed record FixDraftView(int Number, DateTimeOffset Created, bool IsCur
 /// <summary>The fix conversation of a game's result, as the Generation tab shows it.</summary>
 /// <param name="Pack">The translation, or <c>null</c> when it is gone (replaced by a later job's revision, deleted): the conversation can only be read.</param>
 /// <param name="Running">The agent turn being made (its ID), or <c>null</c>.</param>
-/// <param name="Steps">The running turn's steps so far.</param>
+/// <param name="Queued">What the player wrote while the agent works, sent together when its turn ends.</param>
 /// <param name="Problem">Why the last action didn't happen (busy, disk), in English for the log; the UI words <paramref name="ProblemKind"/>.</param>
 public sealed record FixView(
     GenerationJobEntry Entry,
@@ -37,12 +37,17 @@ public sealed record FixView(
     FixState State,
     IReadOnlyList<FixDraftView> Drafts,
     int? Running,
-    IReadOnlyList<string> Steps,
+    IReadOnlyList<FixRequest> Queued,
     FixProblem? ProblemKind = null,
     string? Problem = null)
 {
     public bool IsRunning => Running is not null;
 }
+
+/// <summary>What changes many times during a turn, read without the disk (<see cref="FixService.LiveOf"/>).</summary>
+/// <param name="Activity">The running turn's feed so far.</param>
+/// <param name="Permission">The agent's question that waits for the player.</param>
+public sealed record FixLiveView(IReadOnlyList<FixActivity> Activity, AgentPermissionRequest? Permission);
 
 /// <summary>
 /// Fixes with AI in the app (task 75, design §6e): sends the player's requests about a conversation's result (a
@@ -51,7 +56,11 @@ public sealed record FixView(
 /// is an Activity task. When the game closes right after it started with the result's pack installed
 /// (<see cref="LocalPacks.Crashed"/>), an Activity decision offers a fix; it is settled once a request is sent. The
 /// attachments of a crash: the session, the game's log written since it started (<see cref="GameLogs"/>, copied into
-/// the job's <c>fix/attachments/</c>) and the draft's changes. <see cref="Changed"/> tells the pages (any thread).
+/// the job's <c>fix/attachments/</c>) and the draft's changes. <see cref="Changed"/> tells the pages (any thread);
+/// <see cref="Progressed"/> only that the running turn went on, so a page doesn't read the whole conversation again at
+/// every step. What the player writes meanwhile waits (<see cref="Queue"/>) and is sent as one request when the turn
+/// ends well; after a stop, a failure or a plan it goes back to the composer (<see cref="TakeQueued"/>). A permission
+/// question of the agent (<see cref="AgentPermissionDesk"/>) is an Activity decision until it is answered.
 /// Disposing it stops the running fixes (the job is put back on the next start: <see cref="FixRunner.Recover"/>).
 /// </summary>
 public sealed class FixService : IDisposable
@@ -64,7 +73,9 @@ public sealed class FixService : IDisposable
     private readonly OsEnvironment _environment;
     private readonly Localizer _localizer;
     private readonly TimeProvider _time;
+    private readonly AgentPermissionDesk _desk;
     private readonly ILogger _logger;
+    private readonly Dictionary<(GameId Game, string Job), List<FixRequest>> _queued = [];
     private readonly Lock _lock = new();
     private readonly Dictionary<GameId, Running> _running = [];
     private readonly Dictionary<(GameId Game, string Job), (FixProblem Kind, string Message)> _problems = [];
@@ -80,6 +91,7 @@ public sealed class FixService : IDisposable
         OsEnvironment environment,
         Localizer localizer,
         TimeProvider time,
+        AgentPermissionDesk desk,
         ILogger<FixService>? logger = null)
     {
         _jobs = jobs;
@@ -90,12 +102,118 @@ public sealed class FixService : IDisposable
         _environment = environment;
         _localizer = localizer;
         _time = time;
+        _desk = desk;
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _localPacks.Crashed += OnCrashed;
+        _desk.Changed += OnPermission;
+
+        // Questions of an app that closed meanwhile: nobody waits for their answer any more.
+        foreach (var stale in _activity.Decisions.Where(e => e.Kind == ActivityEventKind.AgentAsks).ToList())
+        {
+            _activity.Resolve(stale.Id);
+        }
     }
 
     /// <summary>A game's fix conversation changed (a turn, a step, a draft); raised on any thread.</summary>
     public event EventHandler<GameId>? Changed;
+
+    /// <summary>The running turn did something or asks something (<see cref="LiveOf"/>); raised on any thread, often.</summary>
+    public event EventHandler<GameId>? Progressed;
+
+    /// <summary>The running turn's feed and question of <paramref name="job"/>; no disk.</summary>
+    public FixLiveView LiveOf(GameId game, string job)
+    {
+        lock (_lock)
+        {
+            return new FixLiveView(
+                _running.GetValueOrDefault(game) is { } running && running.Job == job ? running.Activity : [],
+                _desk.Of(game, job));
+        }
+    }
+
+    /// <summary>What the agent did in a finished turn, read when the player opens it.</summary>
+    public IReadOnlyList<FixActivity> ActivityOf(FixView view, int turn)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        return FixActivityFile.Read(view.Entry.Folder, turn);
+    }
+
+    /// <summary>The player's answer to the agent's question.</summary>
+    public void Answer(AgentPermissionRequest request, AgentPermissionAnswer answer)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        _desk.Answer(request.Id, answer);
+    }
+
+    /// <summary>
+    /// Keeps a request written while <paramref name="job"/>'s agent works until its turn ends; <c>false</c> when it
+    /// doesn't work any more (the request is sent as usual then).
+    /// </summary>
+    public bool Queue(GameId game, string job, FixRequest request)
+    {
+        lock (_lock)
+        {
+            if (_running.GetValueOrDefault(game)?.Job != job)
+            {
+                return false;
+            }
+
+            if (!_queued.TryGetValue((game, job), out var list))
+            {
+                _queued[(game, job)] = list = [];
+            }
+
+            list.Add(request);
+        }
+
+        Changed?.Invoke(this, game);
+        return true;
+    }
+
+    /// <summary>Takes a waiting request back; <c>false</c> when it was sent already.</summary>
+    public bool Unqueue(GameId game, string job, FixRequest request)
+    {
+        lock (_lock)
+        {
+            if (!_queued.TryGetValue((game, job), out var list) || list.FindIndex(r => ReferenceEquals(r, request)) is not (>= 0 and var index))
+            {
+                return false;
+            }
+
+            list.RemoveAt(index);
+        }
+
+        Changed?.Invoke(this, game);
+        return true;
+    }
+
+    /// <summary>The requests that weren't sent because the turn was stopped, failed or left a plan, as one; <c>null</c> for none.</summary>
+    public FixRequest? TakeQueued(GameId game, string job)
+    {
+        lock (_lock)
+        {
+            return _running.GetValueOrDefault(game)?.Job == job ? null : TakeQueuedLocked(game, job);
+        }
+    }
+
+    private FixRequest? TakeQueuedLocked(GameId game, string job)
+    {
+        if (!_queued.Remove((game, job), out var list) || list.Count == 0)
+        {
+            return null;
+        }
+
+        var attachments = new List<FixAttachment>();
+        foreach (var attachment in list.SelectMany(r => r.Attachments))
+        {
+            if (attachment.Kind == FixAttachmentKind.Screenshot || attachments.All(a => a.Kind != attachment.Kind))
+            {
+                attachments.Add(attachment);
+            }
+        }
+
+        return new FixRequest(string.Join("\n\n", list.Select(r => r.Text)), attachments);
+    }
 
     /// <summary>
     /// The fix conversation of <paramref name="job"/> (the game's current result when <c>null</c>), or <c>null</c> when
@@ -135,13 +253,13 @@ public sealed class FixService : IDisposable
                 n == current,
                 n == current ? pack!.Report : LocalPackStore.SnapshotReportOf(fix.DraftPackFolder(n))))
             .ToList();
-        IReadOnlyList<string> steps;
+        IReadOnlyList<FixRequest> queued;
         lock (_lock)
         {
-            steps = running is null ? [] : [.. running.Steps];
+            queued = _queued.TryGetValue((game, job), out var list) ? [.. list] : [];
         }
 
-        return new FixView(entry, pack, state, drafts, running?.Turn, steps, problem?.Kind, problem?.Message);
+        return new FixView(entry, pack, state, drafts, running is null ? null : running.Turn ?? 0, queued, problem?.Kind, problem?.Message);
     }
 
     /// <summary>A fix runs for the game here.</summary>
@@ -365,6 +483,7 @@ public sealed class FixService : IDisposable
     public void Dispose()
     {
         _localPacks.Crashed -= OnCrashed;
+        _desk.Changed -= OnPermission;
         _quit.Cancel();
         _quit.Dispose();
     }
@@ -379,7 +498,7 @@ public sealed class FixService : IDisposable
 
         var entry = new GenerationJobEntry(result.Folder, result.Job);
         var cancel = CancellationTokenSource.CreateLinkedTokenSource(_quit.Token);
-        var running = new Running(result.Job.Id, cancel);
+        var running = new Running(result.Job.Id, game.Name, cancel);
         bool busy, busyElsewhere;
         lock (_lock)
         {
@@ -412,15 +531,18 @@ public sealed class FixService : IDisposable
         Changed?.Invoke(this, game.Id);
         var progress = new SyncProgress(p =>
         {
+            bool first;
             lock (_lock)
             {
+                first = running.Turn is null;
                 running.Turn = p.Turn;
-                running.Steps = p.Steps;
+                running.Activity = p.Activity.Count > 0 ? p.Activity : [.. p.Steps.Select(s => new FixActivity(FixActivityKind.Step, s))];
             }
 
-            Changed?.Invoke(this, game.Id);
+            (first ? Changed : Progressed)?.Invoke(this, game.Id);
         });
         var started = false;
+        var goOn = false;
         try
         {
             var runner = _factory.Create(game, entry);
@@ -431,6 +553,7 @@ public sealed class FixService : IDisposable
             }
 
             var turn = await Task.Run(() => run(runner, entry, progress, cancel.Token), cancel.Token).ConfigureAwait(false);
+            goOn = turn.Outcome is FixTurnOutcome.Changed or FixTurnOutcome.Answered;
             _logger.LogInformation("Fix ({What}) of {Game}: {Outcome}", what, game.Id, turn.Outcome);
         }
         catch (OperationCanceledException)
@@ -445,19 +568,52 @@ public sealed class FixService : IDisposable
         }
         finally
         {
+            FixRequest? next;
             lock (_lock)
             {
                 _running.Remove(game.Id);
+                next = goOn && !_quit.IsCancellationRequested ? TakeQueuedLocked(game.Id, result.Job.Id) : null;
             }
 
             cancel.Dispose();
             _activity.EndTask(taskId);
             running.Ended.TrySetResult();
             _localPacks.Refresh(game.Id);
+            if (next is not null)
+            {
+                // What the player wrote meanwhile: the conversation goes straight on with it.
+                _ = SendAsync(game, next.Text, next.Attachments, result.Job.Id);
+            }
+
             Changed?.Invoke(this, game.Id);
         }
 
         return started;
+    }
+
+    private void OnPermission(object? sender, AgentPermissionRequest request)
+    {
+        if (_desk.Of(request.Game, request.Job) is { } waiting)
+        {
+            string? name;
+            lock (_lock)
+            {
+                name = _running.GetValueOrDefault(request.Game)?.GameName;
+            }
+
+            _activity.Add(ActivityEvent.Create(ActivityEventKind.AgentAsks, _time.GetUtcNow()) with
+            {
+                Game = request.Game,
+                GameName = name,
+                Key = $"agent-asks:{request.Job}:{waiting.Id}:{_time.GetUtcNow().ToUnixTimeMilliseconds()}",
+            });
+        }
+        else
+        {
+            _activity.ResolveGame(request.Game, e => e.Kind == ActivityEventKind.AgentAsks);
+        }
+
+        Progressed?.Invoke(this, request.Game);
     }
 
     private void OnCrashed(object? sender, LocalPack pack)
@@ -518,9 +674,11 @@ public sealed class FixService : IDisposable
         }
     }
 
-    private sealed class Running(string job, CancellationTokenSource cancel)
+    private sealed class Running(string job, string gameName, CancellationTokenSource cancel)
     {
         public string Job { get; } = job;
+
+        public string GameName { get; } = gameName;
 
         /// <summary>Completed once the fix ended and left the job's files.</summary>
         public TaskCompletionSource Ended { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -529,7 +687,7 @@ public sealed class FixService : IDisposable
 
         public int? Turn { get; set; }
 
-        public IReadOnlyList<string> Steps { get; set; } = [];
+        public IReadOnlyList<FixActivity> Activity { get; set; } = [];
     }
 
     /// <summary>Reports at once on the reporting thread (no captured context: the UI goes through <see cref="Changed"/>).</summary>

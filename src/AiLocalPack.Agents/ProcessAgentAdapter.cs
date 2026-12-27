@@ -37,6 +37,8 @@ public abstract class ProcessAgentAdapter(IProcessRunner runner) : IAgentAdapter
 
     public abstract Task<AgentAuthStatus> GetAuthStatusAsync(AgentInstallation installation, CancellationToken cancellationToken = default);
 
+    public virtual AgentAbilities AbilitiesOf(AgentInstallation installation) => AgentAbilities.Default;
+
     /// <summary>
     /// The command line (and standard input, environment) of a run, with the files made for it. May throw
     /// <see cref="ProcessStartException"/>, <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/>: the run

@@ -84,6 +84,10 @@ internal sealed class ScriptedAgent(Func<ScriptedRun, int, CancellationToken, Ta
 
     public static AgentDone Done { get; } = new(AgentOutcome.Succeeded, "stored");
 
+    public AgentAbilities Abilities { get; init; } = AgentAbilities.Default;
+
+    public AgentAbilities AbilitiesOf(AgentInstallation installation) => Abilities;
+
     public string Id => "scripted";
 
     public string DisplayName => "Scripted agent";

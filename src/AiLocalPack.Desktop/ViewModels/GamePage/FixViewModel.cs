@@ -24,8 +24,11 @@ public sealed record FixSystemItem(string Text, bool IsBad, IRelayCommand? NotCr
 }
 
 /// <summary>The player's request (right, accent tint): its screenshots as pictures, its other attachments as chips.</summary>
-public sealed record FixPlayerItem(string Text, IReadOnlyList<FixAttachmentChip> Attachments) : FixItem
+/// <param name="QueuedText">"Sent when Claude Code finishes" for a request written while the agent works.</param>
+public sealed record FixPlayerItem(string Text, IReadOnlyList<FixAttachmentChip> Attachments, string QueuedText = "", IRelayCommand? UnqueueCommand = null) : FixItem
 {
+    public bool IsQueued => QueuedText.Length > 0;
+
     /// <summary>The screenshots whose file is still there: shown as thumbnails that open.</summary>
     public IReadOnlyList<FixAttachmentChip> Pictures { get; } = [.. Attachments.Where(a => a.HasPicture)];
 
@@ -143,7 +146,10 @@ public sealed record FixPlanCard(
     public bool HasSamples => Samples.Count > 0;
 }
 
-/// <summary>The agent's turn (left, teal bot): who, the steps, its words, its question's choices, a change, a plan, or why it failed.</summary>
+/// <summary>
+/// The agent's turn (left, teal bot): who, the steps (a running turn's feed, a finished one's folded), its words, its
+/// question's choices, a change, a plan, or why it failed.
+/// </summary>
 public sealed record FixAgentItem(
     string Who,
     IReadOnlyList<FixStepRow> Steps,
@@ -165,6 +171,14 @@ public sealed record FixAgentItem(
     public IReadOnlyList<FixStepRow> HeadSteps => FoldsSteps ? [.. Steps.Take(ShownSteps)] : Steps;
 
     public IReadOnlyList<FixStepRow> MoreSteps => FoldsSteps ? [.. Steps.Skip(ShownSteps)] : [];
+
+    /// <summary>What the agent did, in order; <c>null</c> for a turn that kept none (its steps are listed instead).</summary>
+    public FixFeed? Feed { get; init; }
+
+    public bool HasFeed => Feed is not null;
+
+    /// <summary>A finished turn's feed opens from its line.</summary>
+    public bool FoldsFeed => HasFeed && !IsWorking;
 
     /// <summary>"More steps: 5".</summary>
     public string MoreStepsText { get; init; } = string.Empty;
@@ -225,6 +239,8 @@ public sealed partial class FixViewModel : ObservableObject
     private readonly string _job;
     private FixView? _view;
     private string? _prefilledFor;
+    private FixFeed? _live;
+    private int? _liveTurn;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
@@ -247,8 +263,8 @@ public sealed partial class FixViewModel : ObservableObject
         _job = job;
         SendCommand = new AsyncRelayCommand(SendAsync, () => CanSend);
         StopCommand = new RelayCommand(() => { if (IsRunning) { _fixes.Stop(_game.Id); } }, () => IsRunning);
-        AddScreenshotCommand = new AsyncRelayCommand(AddScreenshotAsync, () => !IsRunning && _picker is not null);
-        AddGameLogCommand = new RelayCommand(AddGameLog, () => !IsRunning);
+        AddScreenshotCommand = new AsyncRelayCommand(AddScreenshotAsync, () => _picker is not null);
+        AddGameLogCommand = new RelayCommand(AddGameLog);
         ToggleDraftsCommand = new RelayCommand(() => IsDraftsOpen = !IsDraftsOpen);
         ShowEarlierCommand = new RelayCommand(() =>
         {
@@ -329,15 +345,23 @@ public sealed partial class FixViewModel : ObservableObject
 
     public bool IsRunning => _view?.IsRunning == true;
 
-    public bool CanSend => !IsRunning && _view is { Pack: not null } && Text.Trim().Length is > 0 and <= FixRules.MaxRequestLength;
+    public bool CanSend => _view is { Pack: not null } && Text.Trim().Length is > 0 and <= FixRules.MaxRequestLength;
 
-    public bool ShowSend => !IsRunning;
+    /// <summary>While the agent works, <c>Send</c> comes back beside <c>Stop</c> once something is written: it waits for the turn's end.</summary>
+    public bool ShowSend => !IsRunning || Text.Trim().Length > 0;
+
+    partial void OnTextChanged(string value) => OnPropertyChanged(nameof(ShowSend));
+
+    /// <summary>The agent's question that waits for the player, over the composer.</summary>
+    public FixPermissionCard? Permission { get; private set; }
+
+    public bool HasPermission => Permission is not null;
 
     /// <summary>"Claude Code · usually 2–5 % of a day's limit", or "Claude Code is working on it…".</summary>
     public string CostLine => _localizer.Format(IsRunning ? nameof(Strings.Fix_Working) : nameof(Strings.Fix_Cost), _agentName);
 
     /// <summary>The composer's hint: the first request, after a change, a question or a plan.</summary>
-    public string Placeholder => _localizer[_view?.State.Turns.LastOrDefault() switch
+    public string Placeholder => IsRunning ? _localizer.Format(nameof(Strings.Fix_Placeholder_Running), _agentName) : _localizer[_view?.State.Turns.LastOrDefault() switch
     {
         { Plan.State: FixPlanState.Waiting } => nameof(Strings.Fix_Placeholder_Plan),
         { Choices.Count: > 0 } => nameof(Strings.Fix_Placeholder_Answer),
@@ -391,6 +415,7 @@ public sealed partial class FixViewModel : ObservableObject
     {
         _view = _fixes.Of(_game.Id, _job);
         Items.Clear();
+        SyncLive();
         if (_view is { } view)
         {
             foreach (var item in Thread(view))
@@ -402,6 +427,7 @@ public sealed partial class FixViewModel : ObservableObject
             Pills = BuildPills(view);
             Drafts = BuildDrafts(view);
             Prefill(view);
+            TakeBackQueued(view);
         }
         else
         {
@@ -417,6 +443,82 @@ public sealed partial class FixViewModel : ObservableObject
         AddGameLogCommand.NotifyCanExecuteChanged();
         RestoreCommand.NotifyCanExecuteChanged();
         NotCrashCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>The running turn went on: its feed grows and its question shows; nothing else is read or drawn again.</summary>
+    public void RefreshLive()
+    {
+        if (SyncLive())
+        {
+            OnPropertyChanged(nameof(Permission));
+            OnPropertyChanged(nameof(HasPermission));
+        }
+    }
+
+    /// <returns>Whether the question changed.</returns>
+    private bool SyncLive()
+    {
+        var live = _view is { IsRunning: true } ? _fixes.LiveOf(_game.Id, _job) : null;
+        if (live is null)
+        {
+            _live = null;
+            _liveTurn = null;
+        }
+        else
+        {
+            if (_live is null || _liveTurn != _view!.Running)
+            {
+                _live = Feed(string.Empty);
+                _liveTurn = _view!.Running;
+            }
+
+            _live.Sync(live.Activity, running: true);
+        }
+
+        if (live?.Permission?.Id == Permission?.Id)
+        {
+            return false;
+        }
+
+        Permission = live?.Permission is { } request ? Card(request) : null;
+        return true;
+    }
+
+    private FixFeed Feed(string title) => new(_localizer, StepText, FixActivityFile.PicturesFolder(_view!.Entry.Folder),
+        (name, path) => _dialogs.Show<ScreenshotDialogViewModel>(new ScreenshotRequest(name, path)))
+    {
+        Title = title,
+    };
+
+    private FixPermissionCard Card(AgentPermissionRequest request)
+    {
+        var (title, note, icon) = request.Ask.Kind switch
+        {
+            AgentPermissionKind.Game => (nameof(Strings.Fix_Permission_Game), nameof(Strings.Fix_Permission_Game_Note), "IconGamepad"),
+            AgentPermissionKind.Screen => (nameof(Strings.Fix_Permission_Screen), nameof(Strings.Fix_Permission_Screen_Note), "IconEye"),
+            AgentPermissionKind.Web => (nameof(Strings.Fix_Permission_Web), nameof(Strings.Fix_Permission_Web_Note), "IconGlobe"),
+            AgentPermissionKind.Command => (nameof(Strings.Fix_Permission_Command), nameof(Strings.Fix_Permission_Command_Note), "IconTerminal"),
+            AgentPermissionKind.File => (nameof(Strings.Fix_Permission_File), nameof(Strings.Fix_Permission_File_Note), "IconPencil"),
+            _ => (nameof(Strings.Fix_Permission_Tool), null, "IconShield"),
+        };
+        RelayCommand Say(AgentPermissionAnswer answer) => new(() => _fixes.Answer(request, answer));
+        return new FixPermissionCard(request.Id, _localizer.Format(title, _agentName), request.Ask.Detail, note is null ? string.Empty : _localizer.Format(note, _agentName), icon,
+            request.Ask.CanRemember, Say(AgentPermissionAnswer.Once), Say(AgentPermissionAnswer.Conversation), Say(AgentPermissionAnswer.Deny));
+    }
+
+    /// <summary>What was written while a turn ran that then stopped, failed or left a plan: back in the composer.</summary>
+    private void TakeBackQueued(FixView view)
+    {
+        if (view.IsRunning || view.Queued.Count == 0 || _fixes.TakeQueued(_game.Id, _job) is not { } request)
+        {
+            return;
+        }
+
+        Text = Text.Trim().Length == 0 ? request.Text : request.Text + "\n\n" + Text;
+        foreach (var attachment in request.Attachments.Where(a => a.Kind != FixAttachmentKind.DraftChanges))
+        {
+            AddChip(attachment);
+        }
     }
 
     private void NotCrash()
@@ -531,6 +633,11 @@ public sealed partial class FixViewModel : ObservableObject
         var chips = Attachments.ToList();
         Text = string.Empty;
         Attachments.Clear();
+        if (IsRunning && _fixes.Queue(_game.Id, _job, new FixRequest(text, attachments)))
+        {
+            return;
+        }
+
         if (!await _fixes.SendAsync(_game, text, attachments, _job))
         {
             // Nothing was sent: the request stays for another try.
@@ -572,7 +679,7 @@ public sealed partial class FixViewModel : ObservableObject
     /// </summary>
     public async Task<bool> PasteImageAsync()
     {
-        if (_picker is null || IsRunning || await _picker.ReadClipboardImageAsync() is not { } image)
+        if (_picker is null || await _picker.ReadClipboardImageAsync() is not { } image)
         {
             return false;
         }
@@ -650,11 +757,30 @@ public sealed partial class FixViewModel : ObservableObject
         var items = timed.OrderBy(t => t.At).ThenBy(t => t.Order).Select(t => t.Item).ToList();
         if (view.IsRunning)
         {
-            var steps = view.Steps.Select((s, i) => new FixStepRow(StepText(s), i == view.Steps.Count - 1)).ToList();
-            items.Add(new FixAgentItem(_agentName, steps, string.Empty, [], null, null, string.Empty, string.Empty, IsWorking: true));
+            items.Add(new FixAgentItem(_agentName, [], string.Empty, [], null, null, string.Empty, string.Empty, IsWorking: true) { Feed = _live });
+            items.AddRange(view.Queued.Select(q => new FixPlayerItem(
+                q.Text,
+                [.. q.Attachments.Where(a => a.Kind != FixAttachmentKind.DraftChanges).Select(a => { var (n, d) = ChipTexts(a, view.Pack?.Report.DraftNumber ?? 1); return Chip(a, n, d, null); })],
+                _localizer.Format(nameof(Strings.Fix_Queued), _agentName),
+                new RelayCommand(() => Unqueue(q)))));
         }
 
         return items;
+    }
+
+    /// <summary><c>Take back</c> on a waiting request: it returns to the composer.</summary>
+    private void Unqueue(FixRequest request)
+    {
+        if (!_fixes.Unqueue(_game.Id, _job, request))
+        {
+            return;
+        }
+
+        Text = Text.Trim().Length == 0 ? request.Text : request.Text + "\n\n" + Text;
+        foreach (var attachment in request.Attachments.Where(a => a.Kind != FixAttachmentKind.DraftChanges))
+        {
+            AddChip(attachment);
+        }
     }
 
     /// <summary>The draft that was current at <paramref name="at"/>: the last one built by then.</summary>
@@ -664,7 +790,8 @@ public sealed partial class FixViewModel : ObservableObject
     private FixAgentItem Agent(FixView view, FixTurn turn, bool working)
     {
         var who = turn.Model is { Length: > 0 } model ? $"{_agentName} · {model}" : _agentName;
-        var steps = turn.Steps.Select(s => new FixStepRow(StepText(s), false)).ToList();
+        var kept = FixActivityFile.Exists(view.Entry.Folder, turn.Id);
+        var steps = kept ? [] : turn.Steps.Select(s => new FixStepRow(StepText(s), false)).ToList();
         var choices = view.Pack is not null && turn == view.State.Turns.LastOrDefault() && !view.IsRunning
             ? turn.Choices.Select(c => new FixChoice(c, new RelayCommand(() => SendChoice(c)))).ToList()
             : [];
@@ -677,6 +804,7 @@ public sealed partial class FixViewModel : ObservableObject
         return new FixAgentItem(who, steps, turn.Text, choices, Change(view, turn), Plan(view, turn), failure,
             turn.Outcome == FixTurnOutcome.Failed ? turn.Problem ?? string.Empty : string.Empty, working)
         {
+            Feed = kept ? Feed(_localizer.Format(nameof(Strings.Fix_Feed_Show), turn.Steps.Count)).Folded(() => _fixes.ActivityOf(view, turn.Id)) : null,
             MoreStepsText = _localizer.Format(nameof(Strings.Fix_MoreSteps), Math.Max(0, steps.Count - FixAgentItem.ShownSteps)),
         };
     }
@@ -785,6 +913,13 @@ public sealed partial class FixViewModel : ObservableObject
         "Read" or "Glob" or "Grep" or "LS" => _localizer[nameof(Strings.Fix_Step_ReadFile)],
         FixSteps.Build => _localizer[nameof(Strings.Fix_Step_Build)],
         _ when FixSteps.ParseTestRun(step) is var (number, max) => _localizer.Format(nameof(Strings.Fix_Step_TestRun), number.ToString(_localizer.Culture), max.ToString(_localizer.Culture)),
+        AiLocalPack.Mcp.AppTools.GameStartTool => _localizer[nameof(Strings.Fix_Step_GameStart)],
+        AiLocalPack.Mcp.AppTools.GameLookTool => _localizer[nameof(Strings.Fix_Step_GameLook)],
+        AiLocalPack.Mcp.AppTools.GameActTool => _localizer[nameof(Strings.Fix_Step_GameAct)],
+        AiLocalPack.Mcp.AppTools.GameStopTool => _localizer[nameof(Strings.Fix_Step_GameStop)],
+        AiLocalPack.Mcp.AppTools.ScreenTool => _localizer[nameof(Strings.Fix_Step_ScreenLook)],
+        "WebSearch" or "web_search" => _localizer[nameof(Strings.Fix_Step_WebSearch)],
+        "WebFetch" => _localizer[nameof(Strings.Fix_Step_WebFetch)],
         FixSteps.Saved => _localizer[nameof(Strings.Fix_Step_Saved)],
         _ => _localizer.Format(nameof(Strings.Fix_Step_Tool), step),
     };

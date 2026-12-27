@@ -16,7 +16,11 @@ public sealed record FixRequest(string Text, IReadOnlyList<FixAttachment> Attach
 
 /// <summary>A fix while it runs (streamed to the conversation): the agent turn's steps so far and the build step.</summary>
 /// <param name="Steps">Step codes so far (<see cref="FixSteps"/>).</param>
-public sealed record FixProgress(int Turn, IReadOnlyList<string> Steps, string? Reply);
+public sealed record FixProgress(int Turn, IReadOnlyList<string> Steps, string? Reply)
+{
+    /// <summary>The turn's feed so far: the agent's words between its steps, what each step is about, its pictures.</summary>
+    public IReadOnlyList<FixActivity> Activity { get; init; } = [];
+}
 
 /// <summary>Why a fix couldn't start.</summary>
 public enum FixProblem
@@ -202,6 +206,45 @@ public static class FixPrompt
         return text.ToString().TrimEnd();
     }
 
+    /// <summary>
+    /// What the app and the player did since the agent's last reply, for a session that remembers the rest: its change
+    /// built (or undone), its plan applied or not, another draft made current.
+    /// </summary>
+    public static string Since(IReadOnlyList<FixTurn> earlier, int draft)
+    {
+        ArgumentNullException.ThrowIfNull(earlier);
+        const string undone = "everything you changed in it was undone, so strings, glossary and scripts are as before it.";
+        var said = new List<string>();
+        if (earlier.LastOrDefault(t => t.Kind == FixTurnKind.Agent) is { } last)
+        {
+            var built = last.Change is { } change ? $"Draft {change.Draft}" + change.TestRun switch
+            {
+                TestRunOutcome.Passed => " (its test run passed)",
+                TestRunOutcome.Crashed => " (it crashed in its test run)",
+                _ => " (it couldn't be test-run)",
+            } : null;
+            said.Add(last.Outcome switch
+            {
+                FixTurnOutcome.Changed when built is not null => $"The app built your last change into {built}.",
+                FixTurnOutcome.Planned when last.Plan?.State == FixPlanState.Applied => $"The player applied your plan" + (built is null ? "." : $"; it became {built}."),
+                FixTurnOutcome.Planned => $"Your last change was a plan the player didn't apply: {undone}",
+                FixTurnOutcome.Failed => $"Your last run failed{(last.Problem is { } problem ? $" ({Cut(problem)})" : string.Empty)}: {undone}",
+                FixTurnOutcome.Stopped => $"The player stopped your last run: {undone}",
+                _ => string.Empty,
+            });
+        }
+
+        if (earlier.LastOrDefault(t => t.Change is not null)?.Change is { } newest && newest.Draft != draft)
+        {
+            said.Add($"The player went back to Draft {draft}: strings, glossary and scripts are that draft's again.");
+        }
+
+        said.RemoveAll(s => s.Length == 0);
+        return said.Count == 0 ? "Nothing else changed since your last reply." : "Since your last reply: " + string.Join(" ", said);
+
+        static string Cut(string text) => text.Length <= 300 ? text : text[..300] + "…";
+    }
+
     /// <summary>The reply without its last <c>Choices: a | b | c</c> line, and those choices (two to four, each ≤ 80 characters).</summary>
     public static (string Text, IReadOnlyList<string> Choices) SplitChoices(string? reply)
     {
@@ -278,8 +321,9 @@ public interface IFixRunner
 /// (test run) fix puts the job and the pack back as they were. The job's lock is held throughout, so a fix never runs
 /// beside another or beside a generation run. Every turn is saved in <c>fix/state.json</c> as it is made.
 /// </summary>
+/// <param name="permissions">Asks the player what the agent may do (play the game, look at the screen, run commands, use the web); <c>null</c> = none of that is offered.</param>
 /// <param name="testRuns">The recipe tools and Build services the agent's <c>test_run</c> builds and runs the game with; <c>null</c> = the tool isn't offered.</param>
-public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage build, LocalPackStore packs, TimeProvider time, (RecipeTools Tools, BuildServices Services)? testRuns = null) : IFixRunner
+public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage build, LocalPackStore packs, TimeProvider time, (RecipeTools Tools, BuildServices Services)? testRuns = null, IAgentPermissions? permissions = null) : IFixRunner
 {
     /// <summary>
     /// Sends the request; returns the agent's turn. Throws <see cref="FixException"/> when it can't start, and
@@ -303,8 +347,8 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         var player = FixTurn.FromPlayer(state.NextTurnId, time.GetUtcNow(), text, request.Attachments);
         state = Save(fix, state.With(player));
         var turnId = state.NextTurnId;
-        var steps = new List<string>();
-        progress?.Report(new FixProgress(turnId, [], null));
+        var activity = new FixActivityLog(turnId, progress);
+        activity.Report();
         context.Log($"Fix {player.Id}: {Short(text)}");
 
         Capture(context.Files, fix.BeforeFolder);
@@ -316,12 +360,12 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         }
         catch (GenerationFileException e)
         {
-            return Finish(fix, state, Failed(turnId, steps, $"{e.Message}"));
+            return Finish(fix, state, Failed(turnId, [], $"{e.Message}"));
         }
 
         if (source is null)
         {
-            return Finish(fix, state, Failed(turnId, steps, "source.json is missing, so the strings can't be read."));
+            return Finish(fix, state, Failed(turnId, [], "source.json is missing, so the strings can't be read."));
         }
 
         var scripts = source.Tool == AgentScriptTool.ToolId;
@@ -336,45 +380,62 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
             FixPrompt.Attachments(shared.Attachments, Context(pack, source, context.Files)),
             FixPrompt.History([.. state.Turns.Where(t => t.Id < player.Id)]),
             scripts);
-        var system = new AgentSystemPrompt(PromptTemplate.SystemFix, PromptValues.SystemFix(game.Name, entry.Job.Language, scripts ? context.GameFolder : null));
-        var extras = new AgentRunExtras(system, e =>
+        AgentAbilities abilities;
+        try
         {
-            if (e is AgentToolCall call && FixSteps.Of(call.Name) is var code && code != FixSteps.TestRunTool)
-            {
-                lock (steps)
-                {
-                    FixSteps.Add(steps, code);
-                    progress?.Report(new FixProgress(turnId, [.. steps], null));
-                }
-            }
-        }, "fix", testRuns is null ? null : FixTestRuns.MaxRuns);
+            abilities = await agent.AbilitiesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            PutBack(fix, context.Files);
+            shared.Remove(context.Log);
+            Finish(fix, state, new FixTurn(turnId, FixTurnKind.Agent, time.GetUtcNow(), string.Empty, [], [], [], FixTurnOutcome.Stopped));
+            throw;
+        }
+
+        var games = permissions is null ? null : testRuns?.Services.TestRunner as IGamePlayer;
+        // With somebody to ask, the agent gets what it has in its own app: files, commands and the web, each beyond its
+        // folder asked about. An agent that can't ask keeps to the tools it is given.
+        var asks = permissions is not null && abilities is { BuiltinTools: true, RelaysPermissions: true };
+        var offer = new AgentAppToolsOffer(Game: games is not null, Screen: games is not null, Permissions: asks);
+        var next = PromptValues.FixNext(
+            pack.Report.DraftNumber,
+            text,
+            FixPrompt.Attachments(shared.Attachments, Context(pack, source, context.Files)),
+            FixPrompt.Since([.. state.Turns.Where(t => t.Id < player.Id)], pack.Report.DraftNumber));
+        var system = new AgentSystemPrompt(PromptTemplate.SystemFix, PromptValues.SystemFix(game.Name, entry.Job.Language, scripts ? context.GameFolder : null, games is not null, asks));
+        var extras = new AgentRunExtras(system, activity.On, "fix", testRuns is null ? null : FixTestRuns.MaxRuns,
+            new AgentConversationRun(PromptTemplate.FixNext, next, player.Id, pack.Report.DraftNumber), offer);
 
         // Reading files is how the agent looks at screenshots: the player's and the test runs'.
-        var tools = testRuns is not null || request.Attachments.Any(a => a.Kind == FixAttachmentKind.Screenshot) ? new HashSet<AgentBuiltinTool> { AgentBuiltinTool.ReadFiles } : null;
+        var tools = !abilities.BuiltinTools ? null
+            : asks ? new HashSet<AgentBuiltinTool>(AgentWorkspace.Tools) { AgentBuiltinTool.WebSearch }
+            : testRuns is not null || request.Attachments.Any(a => a.Kind == FixAttachmentKind.Screenshot) ? new HashSet<AgentBuiltinTool> { AgentBuiltinTool.ReadFiles } : null;
         var host = testRuns is { } services
-            ? new FixTestRuns(game, services.Tools, services.Services, context, source, context.Files.AgentFolder, (number, max) =>
-            {
-                lock (steps)
-                {
-                    FixSteps.Add(steps, FixSteps.TestRun(number, max));
-                    progress?.Report(new FixProgress(turnId, [.. steps], null));
-                }
-            })
+            ? new FixTestRuns(game, services.Tools, services.Services, context, source, context.Files.AgentFolder, (number, max) => activity.Step(FixSteps.TestRun(number, max)))
             : null;
         host?.Clean();
+        var play = offer.IsEmpty ? null : new AgentToolHost(game, context, permissions!, games, host, turnId, testRuns?.Services.Environment?.Os ?? OsEnvironment.Current.Os, activity.Add);
+        if (play is not null && host is not null)
+        {
+            host.IsPlaying = () => play.IsPlaying;
+        }
+
+        play?.Clean();
         using var serving = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var served = host?.ServeAsync(serving.Token) ?? Task.CompletedTask;
+        var served = Task.WhenAll(host?.ServeAsync(serving.Token) ?? Task.CompletedTask, play?.ServeAsync(serving.Token) ?? Task.CompletedTask);
 
         PipelineAgentResult run;
         try
         {
             run = await agent.RunAsync(context, PromptTemplate.Fix, values, game.Name, cancellationToken,
-                workspace: scripts ? new AgentWorkspace(context.Files.AgentFolder, testRuns?.Services.Originals(context.GameFolder)) : null, logTag: "Fix", extraTools: tools, extras: extras).ConfigureAwait(false);
+                workspace: scripts || asks ? new AgentWorkspace(context.Files.AgentFolder, testRuns?.Services.Originals(context.GameFolder), scripts) : null, logTag: "Fix", extraTools: tools, extras: extras).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
             PutBack(fix, context.Files);
-            Finish(fix, state, new FixTurn(turnId, FixTurnKind.Agent, time.GetUtcNow(), string.Empty, [], [.. steps], [], FixTurnOutcome.Stopped));
+            activity.Write(entry.Folder, null);
+            Finish(fix, state, new FixTurn(turnId, FixTurnKind.Agent, time.GetUtcNow(), string.Empty, [], activity.Steps, [], FixTurnOutcome.Stopped));
             throw;
         }
         finally
@@ -382,9 +443,12 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
             await serving.CancelAsync().ConfigureAwait(false);
             await served.ConfigureAwait(false);
             host?.Clean();
+            play?.Clean();
             shared.Remove(context.Log);
         }
 
+        activity.Write(entry.Folder, run.Reply);
+        var steps = activity.Steps.ToList();
         var model = PipelineProgressFile.Read(context.Files).Agent?.Model;
         if (run.Stop is GenerationStepResult.Failed failed)
         {
@@ -401,7 +465,7 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
 
         var (reply, choices) = FixPrompt.SplitChoices(run.Reply);
         var diff = Diff(fix.BeforeFolder, context.Files, source);
-        var scriptsChanged = Fingerprint(context.Files) != scriptsBefore;
+        var scriptsChanged = scripts && Fingerprint(context.Files) != scriptsBefore;
         context.Log($"Fix {player.Id}: {diff.Strings.Count} strings and {diff.Terms} glossary entries changed" + (scriptsChanged ? ", scripts changed." : "."));
         if (diff.Strings.Count == 0 && diff.Terms == 0 && !scriptsChanged)
         {
@@ -418,7 +482,7 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         }
 
         var turn = new FixTurn(turnId, FixTurnKind.Agent, time.GetUtcNow(), reply, [], [.. steps], choices, Model: model);
-        return await BuildAsync(entry, fix, state, turn, diff, scriptsChanged, steps, progress, cancellationToken).ConfigureAwait(false);
+        return await BuildAsync(entry, fix, state, turn, diff, scriptsChanged, steps, progress, cancellationToken, activity: activity).ConfigureAwait(false);
     }
 
     /// <summary>Applies the plan of <paramref name="turnId"/>: its held changes go into the job and the next draft is built (no agent run).</summary>
@@ -559,13 +623,22 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         List<string> steps,
         IProgress<FixProgress>? progress,
         CancellationToken cancellationToken,
-        bool keepPlan = false)
+        bool keepPlan = false,
+        FixActivityLog? activity = null)
     {
         var context = new GenerationStepContext(entry, time);
         var pack = CurrentPack(entry);
         var current = pack.Report.DraftNumber;
         FixSteps.Add(steps, FixSteps.Build);
-        progress?.Report(new FixProgress(turn.Id, [.. steps], null));
+        if (activity is not null)
+        {
+            activity.Step(FixSteps.Build);
+        }
+        else
+        {
+            progress?.Report(new FixProgress(turn.Id, [.. steps], null));
+        }
+
         GenerationStepResult result;
         try
         {
@@ -730,7 +803,7 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         return turn;
     }
 
-    private FixTurn Failed(int id, List<string> steps, string problem) =>
+    private FixTurn Failed(int id, IReadOnlyList<string> steps, string problem) =>
         new(id, FixTurnKind.Agent, time.GetUtcNow(), string.Empty, [], [.. steps], [], FixTurnOutcome.Failed, Problem: problem);
 
     private static FixContext Context(LocalPack pack, SourceStrings source, GenerationFiles files)

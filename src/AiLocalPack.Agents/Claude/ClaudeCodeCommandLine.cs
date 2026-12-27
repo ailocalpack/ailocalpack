@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using AiLocalPack.Agents.Processes;
 using AiLocalPack.Core.Storage;
@@ -29,6 +30,15 @@ namespace AiLocalPack.Agents.Claude;
 /// sandbox that failed to start ran the commands unconfined). A run with <see cref="AgentRunRequest.AllowUnsandboxed"/>
 /// (the player's consent, given after such a failure: Claude Code's sandbox isn't available on Windows yet) gets
 /// <see cref="UnsandboxedSettings"/> instead: the sandbox where it starts, else the commands run without it.</item>
+/// <item><b>Permission questions</b> (<see cref="AgentRunRequest.PermissionTool"/>, from <see cref="AsksVersion"/>):
+/// <c>--permission-mode manual --permission-prompts host --permission-prompt-tool &lt;tool&gt;</c>: what isn't pre-approved
+/// goes to that MCP tool as <c>{tool_name, input, tool_use_id}</c>, which answers <c>{"behavior": "allow", "updatedInput"}</c>
+/// or <c>{"behavior": "deny", "message"}</c>. Pre-approved then: reading, editing inside the working folder, the MCP
+/// servers' tools, and Bash only when the player already allowed this job's commands; Bash in a working sandbox isn't
+/// asked about (<c>autoAllowBashIfSandboxed</c>), WebSearch / WebFetch always are.</item>
+/// <item><b>Read-only folders</b> (<see cref="AgentRunRequest.ReadOnlyFolders"/>): <c>--add-dir</c> plus a
+/// <c>permissions.deny</c> rule for editing there in the settings file.</item>
+/// <item><see cref="AgentRunRequest.CompactAt"/>: <c>--autocompact &lt;tokens&gt;</c> (from <see cref="AsksVersion"/>; older ones compact by themselves).</item>
 /// <item>The MCP config and the system prompt go in files (<see cref="McpConfigFileName"/>,
 /// <see cref="SystemPromptFileName"/>) so no quoting or length limit applies (cmd.exe takes 8 191 characters).</item>
 /// </list>
@@ -37,6 +47,13 @@ public static partial class ClaudeCodeCommandLine
 {
     /// <summary>The oldest Claude Code with every flag above (<c>--permission-prompts</c>: 2.1.259; <c>--restricted</c>: 2.1.248).</summary>
     public static readonly Version MinimumVersion = new(2, 1, 259);
+
+    /// <summary>The oldest Claude Code checked with the permission relay and <c>--autocompact</c>.</summary>
+    public static readonly Version AsksVersion = new(2, 1, 325);
+
+    /// <summary>The range <c>--autocompact</c> takes.</summary>
+    private const int MinCompactAt = 100_000;
+    private const int MaxCompactAt = 1_000_000;
 
     public const string McpConfigFileName = "mcp.json";
 
@@ -77,13 +94,42 @@ public static partial class ClaudeCodeCommandLine
     public static string Settings(AgentRunRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return request.AllowUnsandboxed ? UnsandboxedSettings : SandboxSettings;
+        var commands = request.BuiltinTools.Contains(AgentBuiltinTool.RunCommands);
+        // With somebody to ask, a sandbox that can't start doesn't stop the run: each command is asked about instead.
+        var sandbox = request.AllowUnsandboxed || request.PermissionTool is not null ? UnsandboxedSettings : SandboxSettings;
+        if (request.ReadOnlyFolders.Count == 0)
+        {
+            return sandbox;
+        }
+
+        var settings = commands ? (JsonObject)JsonNode.Parse(sandbox)! : [];
+        settings["permissions"] = new JsonObject
+        {
+            ["deny"] = new JsonArray([.. request.ReadOnlyFolders.Select(f => (JsonNode)JsonValue.Create($"Edit({RulePath(f)}/**)"))]),
+        };
+        return settings.ToJsonString(new JsonSerializerOptions { WriteIndented = true, NewLine = "\n" });
+    }
+
+    /// <summary>Whether the request needs a settings file.</summary>
+    public static bool NeedsSettings(AgentRunRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return request.BuiltinTools.Contains(AgentBuiltinTool.RunCommands) || request.ReadOnlyFolders.Count > 0;
+    }
+
+    /// <summary>An absolute folder as a permission rule names it: <c>//c/Games/X</c> on Windows, <c>//home/x</c> elsewhere.</summary>
+    internal static string RulePath(string folder)
+    {
+        var path = folder.Replace('\\', '/').TrimEnd('/');
+        return path.Length >= 2 && path[1] == ':' ? $"//{char.ToLowerInvariant(path[0])}{path[2..]}" : "/" + path;
     }
 
     /// <summary>The run's arguments (after the installation's own), given where its MCP config and system prompt files are.</summary>
-    public static IReadOnlyList<string> Arguments(AgentRunRequest request, string? mcpConfigFile, string? systemPromptFile, string? settingsFile = null)
+    /// <param name="version">The installed version, for the flags older ones don't know (<see cref="AsksVersion"/>).</param>
+    public static IReadOnlyList<string> Arguments(AgentRunRequest request, string? mcpConfigFile, string? systemPromptFile, string? settingsFile = null, string? version = null)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var asks = request.PermissionTool is not null;
         var arguments = new List<string>
         {
             "-p",
@@ -92,10 +138,25 @@ public static partial class ClaudeCodeCommandLine
             "--input-format", "text",
             "--restricted",
             "--disable-slash-commands",
-            "--permission-mode", "dontAsk",
-            "--permission-prompts", "none",
+            "--permission-mode", asks ? "manual" : "dontAsk",
+            "--permission-prompts", asks ? "host" : "none",
             "--strict-mcp-config",
         };
+        if (request.PermissionTool is { } permissionTool)
+        {
+            arguments.AddRange(["--permission-prompt-tool", permissionTool]);
+        }
+
+        foreach (var folder in request.ReadOnlyFolders)
+        {
+            arguments.AddRange(["--add-dir", folder]);
+        }
+
+        if (request.CompactAt is { } compactAt && AgentPrograms.IsAtLeast(version, AsksVersion))
+        {
+            arguments.AddRange(["--autocompact", Math.Clamp(compactAt, MinCompactAt, MaxCompactAt).ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+        }
+
         if (mcpConfigFile is not null)
         {
             arguments.AddRange(["--mcp-config", mcpConfigFile]);
@@ -108,7 +169,13 @@ public static partial class ClaudeCodeCommandLine
 
         var tools = BuiltinToolNames(request.BuiltinTools);
         arguments.AddRange(["--tools", string.Join(',', tools)]);
-        var allowed = tools.Concat(request.McpServers.Select(s => "mcp__" + s.Name)).ToList();
+        var free = asks ? tools.Where(t => t is not ("WebSearch" or "WebFetch" or "Edit" or "Write") && (t != "Bash" || request.AllowUnsandboxed)) : tools;
+        if (asks && tools.Contains("Edit"))
+        {
+            free = free.Append("Edit(./**)");
+        }
+
+        var allowed = free.Concat(request.McpServers.Select(s => "mcp__" + s.Name)).ToList();
         if (allowed.Count > 0)
         {
             arguments.AddRange(["--allowedTools", string.Join(',', allowed)]);

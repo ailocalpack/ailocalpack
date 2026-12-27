@@ -79,7 +79,8 @@ public sealed class ExtractStage(RecipeTools tools, ChunkBudget? budget = null, 
             PromptValues.ExtractUnknown(gameName, context.Job.Language, kind, gameFolder, CountFiles(gameFolder), toolkitError, reader.Source == TextSizeSource.AgentChosen),
             gameName,
             cancellationToken,
-            new AgentWorkspace(files.AgentFolder)).ConfigureAwait(false);
+            new AgentWorkspace(files.AgentFolder),
+            extras: new AgentRunExtras(Conversation: new AgentConversationRun())).ConfigureAwait(false);
         if (run.Stop is { } stop)
         {
             return stop;

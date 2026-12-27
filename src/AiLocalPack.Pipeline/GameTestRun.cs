@@ -57,6 +57,12 @@ public sealed record TestRunOptions(bool Enabled = true)
     public TimeSpan QuickWatch(TimeSpan? ready, TimeSpan watch) =>
         ready is { } r && r + QuickMargin < watch ? r + QuickMargin : watch;
 
+    /// <summary>How long a store may take until the game runs (it may have to start, or update the game first).</summary>
+    public TimeSpan StoreStart { get; init; } = TimeSpan.FromMinutes(3);
+
+    /// <summary>A game that closed at once may be restarting itself through its store: looked for this long.</summary>
+    public TimeSpan StoreRestart { get; init; } = TimeSpan.FromSeconds(8);
+
     /// <summary>The default: 30 s – 3 min by the original's loading time.</summary>
     public static TestRunOptions Default { get; } = new();
 
@@ -113,7 +119,10 @@ public interface IGameTestRunner
 /// than <see cref="TestRunOptions.QuietBytes"/> from disk in <see cref="TestRunOptions.QuietSpan"/>
 /// (<see cref="IGameProbe"/>); its screenshot then is the comparison. It is watched for
 /// <see cref="TestRunOptions.WatchFor"/> its loading time (× 1.5 + 20 s, 30 s – 3 min). When it closes by itself within
-/// that, the game can't be tried when this app starts it (it needs its store running): skipped, and nothing is remembered.</item>
+/// that, it is tried once more through its store (<see cref="GameLaunchPlanner.StoreUrl"/>; it restarts itself there, or
+/// needs it running); when it closes again the game can't be tried here: skipped, and nothing is remembered. A game that
+/// only runs from its store (Steam's DRM, a Windows game under Proton) is started that way from the first run on; the
+/// baseline remembers which way worked (<see cref="TestRunBaseline.ViaStore"/>).</item>
 /// <item><b>Then the translation</b>, with the rebuilt files laid over the game (<see cref="GameTrial.Lay"/>), for the
 /// same watch (longer when <see cref="TestRunRequest.AtLeast"/> asks): still running at the end = passed; closed earlier
 /// = crashed, with its last lines of output, where its output parted from the untranslated game's (kept with the
@@ -129,12 +138,12 @@ public interface IGameTestRunner
 /// <see cref="GameWriteGuard"/>; the files a game writes remembered with its baseline so later runs back them up first),
 /// so every run starts from the game as it was. A game the player has open is skipped (<see cref="TestRunSkip.GameRunning"/>).
 /// Skipped before starting: no program this OS runs (<see cref="GameLaunchPlanner.PlanProgram"/>, a bundle's own binary
-/// so the process can be watched), a Windows program wrapped in Steam's DRM (<see cref="SteamStub"/>), the OS refusing to
+/// so the process can be watched) and no store that starts it, the OS refusing to
 /// start it. A Steam game gets <c>steam_appid.txt</c> next to its program and <c>SteamAppId</c> / <c>SteamGameId</c> in
 /// its environment, so the Steam API doesn't restart the game through Steam (the run couldn't watch it then); the file is
 /// taken off with the build. Standard output and error go to <c>logs/test-run.log</c>.
 /// </summary>
-public sealed class GameTestRunner(
+public sealed partial class GameTestRunner(
     IProcessRunner runner,
     OsKind os,
     TestRunOptions? options = null,
@@ -143,7 +152,10 @@ public sealed class GameTestRunner(
     OsEnvironment? environment = null,
     TimeProvider? time = null,
     IProcessList? processes = null,
-    GameTrials? trials = null) : IGameTestRunner
+    GameTrials? trials = null,
+    IProcessStarter? starter = null,
+    IForeignProcesses? foreign = null,
+    IGameInput? input = null) : IGameTestRunner, IGamePlayer
 {
     private const int TailLines = 10;
     private const int MaxLogLines = 5_000;
@@ -155,7 +167,7 @@ public sealed class GameTestRunner(
     {
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(paths);
-        return new GameTestRunner(runner, environment.Os, probe: GameProbes.For(environment.Os), baselines: new TestRunBaselines(paths.TestRuns), environment: environment, processes: new SystemProcessList(), trials: new GameTrials(paths, FileCloner.Create()));
+        return new GameTestRunner(runner, environment.Os, probe: GameProbes.For(environment.Os), baselines: new TestRunBaselines(paths.TestRuns), environment: environment, processes: new SystemProcessList(), trials: new GameTrials(paths, FileCloner.Create()), starter: new SystemProcessStarter(), foreign: new SystemForeignProcesses(), input: GameInputs.For(environment.Os));
     }
     private readonly IGameProbe _probe = probe ?? NoGameProbe.Instance;
     private readonly TimeProvider _time = time ?? TimeProvider.System;
@@ -169,29 +181,17 @@ public sealed class GameTestRunner(
         }
 
         // The run changes the live game folder (and undoes it after): never under a session the player has open.
-        if (processes is not null && GameProcessMatcher.Find(processes.Snapshot(), PathNames.RealPath(request.GameFolder), os).Count > 0)
+        if (IsRunning(request.GameFolder))
         {
             return TestRunResult.Skipped(TestRunSkip.GameRunning, "The game is running, and a test run changes its folder: close the game, then build again to try the translation.");
         }
 
-        var plan = Plan(request.Game, request.GameFolder, os);
-        if (plan.Skip is { } skip)
+        var (start, skip) = StartFor(request.Game, request.GameFolder);
+        if (start is null)
         {
-            return skip;
+            return skip!;
         }
 
-        var launch = plan.Launch!;
-        var added = new List<string>();
-        if (request.Game.Id.SteamAppId is not null)
-        {
-            var appIdFile = Path.GetRelativePath(request.GameFolder, Path.Combine(launch.WorkingDirectory, "steam_appid.txt")).Replace('\\', '/');
-            if (!appIdFile.StartsWith("..", StringComparison.Ordinal) && !File.Exists(Path.Combine(request.GameFolder, appIdFile)))
-            {
-                added.Add(appIdFile);
-            }
-        }
-
-        var spec = Spec(launch, request.Game);
         var shots = request.ShotsFolder ?? Path.Combine(request.JobFolder, "test-shots", _time.GetUtcNow().UtcDateTime.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
         var logs = Path.Combine(request.JobFolder, "logs");
         Directory.CreateDirectory(logs);
@@ -201,7 +201,7 @@ public sealed class GameTestRunner(
         // backed up (the game folder and the engine's data folders), all undone after each run and when it ends.
         var dataRoots = environment is null
             ? []
-            : GameDataFolders.For(request.GameFolder, new EngineDetector().Detect(request.GameFolder).Kind.Engine, request.Game.Name, environment);
+            : DataFolders(request.Game, request.GameFolder, environment);
         var trial = (trials ?? new GameTrials(AppPaths.UnderHome(Path.Combine(request.JobFolder, "trial-home"))))
             .TryOpen(request.GameFolder, dataRoots, baselines?.Writes(request.Game.Id) ?? [], request.Log);
         if (trial is null)
@@ -220,17 +220,27 @@ public sealed class GameTestRunner(
                 baseline = null;
             }
 
-            if (baseline is null)
+            if (baseline is { ViaStore: true } && StoreOf(request.Game) is { } known)
             {
-                request.Log($"Test run: {launch}: measuring how the untranslated game loads (up to {Seconds(_options.MaxWatch)}).");
+                start = start with { Store = known };
+            }
+
+            while (baseline is null)
+            {
+                request.Log($"Test run: {start}: measuring how the untranslated game loads (up to {Seconds(_options.MaxWatch)}).");
                 request.Starting?.Invoke(false, _options.MaxWatch);
                 var originalShot = baselines?.ScreenshotPath(request.Game.Id) ?? Path.Combine(shots, "original.png");
-                trial.Lay(request.BuildFolder, [], added);
+                trial.Lay(request.BuildFolder, [], start.Added);
                 Watch original;
                 try
                 {
-                    await WriteAddedAsync(request, added, cancellationToken).ConfigureAwait(false);
-                    original = await WatchAsync(spec, "untranslated", log, null, originalShot, null, cancellationToken).ConfigureAwait(false);
+                    await WriteAddedAsync(request, start.Added, cancellationToken).ConfigureAwait(false);
+                    original = await WatchAsync(start, "untranslated", log, null, originalShot, null, cancellationToken).ConfigureAwait(false);
+                    if (!original.StillRunning && start.Store is null && StoreOf(request.Game) is not null)
+                    {
+                        // It may have restarted itself through its store meanwhile: never leave that one running over the trial.
+                        await StoreGameProcess.EndAllAsync(processes!, foreign!, request.GameFolder, os, _options.StoreRestart, _time, cancellationToken).ConfigureAwait(false);
+                    }
                 }
                 finally
                 {
@@ -247,7 +257,15 @@ public sealed class GameTestRunner(
                     original.Ran,
                     _time.GetUtcNow(),
                     original.StillRunning ? null : original.ExitCode,
-                    original.ReadyShot);
+                    original.ReadyShot) { ViaStore = start.Store is not null };
+                if (!survived && start.Store is null && StoreOf(request.Game) is { } store)
+                {
+                    request.Log($"Test run: the untranslated game closed by itself after {Seconds(original.Ran)} when this app started it; trying it through its store.");
+                    start = start with { Store = store };
+                    baseline = null;
+                    continue;
+                }
+
                 request.Log(survived
                     ? $"Test run: the untranslated game loads in {(original.Ready is { } r ? Seconds(r) : "an unknown time")}; the translation is watched for {Seconds(watch)}."
                     : $"Test run: the untranslated game closed by itself after {Seconds(original.Ran)} with exit code {original.ExitCode}.");
@@ -264,7 +282,7 @@ public sealed class GameTestRunner(
             {
                 return TestRunResult.Skipped(
                     TestRunSkip.ClosesUntranslated,
-                    $"the untranslated game closes by itself (after {Seconds(baseline.Ran)}, exit code {baseline.ExitCode}): the game doesn't run when this app starts it (it may need its store running)",
+                    $"the untranslated game closes by itself (after {Seconds(baseline.Ran)}, exit code {baseline.ExitCode}): the game doesn't run when this app starts it{(baseline.ViaStore ? ", not even through its store" : " (it may need its store running)")}",
                     baseline.Ran,
                     baseline.ExitCode);
             }
@@ -273,26 +291,26 @@ public sealed class GameTestRunner(
             var limit = request.Quick
                 ? (request.AtLeast is { } quickAtLeast && quickAtLeast > _options.QuickWatch(baseline.Ready, baseline.Watch) ? full : _options.QuickWatch(baseline.Ready, baseline.Watch))
                 : full;
-            request.Log($"Test run: {launch} with the translation for {Seconds(limit)}" + (request.Quick ? " (quick)." : "."));
+            request.Log($"Test run: {start} with the translation for {Seconds(limit)}" + (request.Quick ? " (quick)." : "."));
             request.Starting?.Invoke(true, limit);
             var started = _time.GetUtcNow();
-            trial.Lay(request.BuildFolder, request.BuildFiles, added);
+            trial.Lay(request.BuildFolder, request.BuildFiles, start.Added);
             Watch translated;
             Watch? first = null;
             try
             {
-                await WriteAddedAsync(request, added, cancellationToken).ConfigureAwait(false);
-                translated = await WatchAsync(spec, request.Quick ? "translated, quick" : "translated", log, limit, Path.Combine(shots, "translated.png"), Path.Combine(shots, "last.png"), cancellationToken,
+                await WriteAddedAsync(request, start.Added, cancellationToken).ConfigureAwait(false);
+                translated = await WatchAsync(start, request.Quick ? "translated, quick" : "translated", log, limit, Path.Combine(shots, "translated.png"), Path.Combine(shots, "last.png"), cancellationToken,
                     settle: request.Quick ? _options.QuickSettle : null).ConfigureAwait(false);
                 if (translated.StillRunning && !request.Quick)
                 {
                     // A game may write a cache from the translated files on its first launch (Barony compiles its books)
                     // that only breaks the launches after it: start it once more on what the first launch left.
-                    request.Log($"Test run: {launch} with the translation once more, on the files its first launch wrote, for {Seconds(limit)}.");
+                    request.Log($"Test run: {start} with the translation once more, on the files its first launch wrote, for {Seconds(limit)}.");
                     request.Starting?.Invoke(true, limit);
                     first = translated;
                     started = _time.GetUtcNow();
-                    translated = await WatchAsync(spec, "translated, second launch", log, limit, null, Path.Combine(shots, "last.png"), cancellationToken).ConfigureAwait(false);
+                    translated = await WatchAsync(start, "translated, second launch", log, limit, null, Path.Combine(shots, "last.png"), cancellationToken).ConfigureAwait(false);
                 }
             }
             finally
@@ -334,8 +352,8 @@ public sealed class GameTestRunner(
                     Shots: list);
             }
 
-            var crash = environment is null ? null : CrashReports.Find(environment, launch.FileName, started);
-            var fault = crash is null ? null : CrashReports.Fault(crash.Lines, launch.FileName);
+            var crash = environment is null ? null : CrashReports.Find(environment, start.Program, started);
+            var fault = crash is null ? null : CrashReports.Fault(crash.Lines, start.Program);
             var diff = originalOutput is null ? null : TestRunOutputDiff.Compare(originalOutput, translated.Lines);
             var code = CrashReports.ExitCodeText(translated.ExitCode);
             var which = first is null ? "translated game" : "translated game's second launch";
@@ -375,25 +393,30 @@ public sealed class GameTestRunner(
         }
         catch (ProcessStartException e)
         {
-            return TestRunResult.Skipped(TestRunSkip.StartFailed, $"{launch.FileName} couldn't be started: {e.Message}");
+            return TestRunResult.Skipped(TestRunSkip.StartFailed, $"{Path.GetFileName(start.Program)} couldn't be started: {e.Message}");
         }
     }
 
     /// <summary>Takes the laid files off the game, undoes what it wrote, and remembers which files it writes.</summary>
-    private void Undo(GameTrial trial, TestRunRequest request)
+    private void Undo(GameTrial trial, TestRunRequest request) => Undo(trial, request.Game);
+
+    private void Undo(GameTrial trial, Game game)
     {
         var undo = trial.Undo();
         if (undo.Written.Count > 0)
         {
-            baselines?.AddWrites(request.Game.Id, [.. undo.Written]);
+            baselines?.AddWrites(game.Id, [.. undo.Written]);
         }
     }
 
-    private static async Task WriteAddedAsync(TestRunRequest request, List<string> added, CancellationToken cancellationToken)
+    private static Task WriteAddedAsync(TestRunRequest request, IReadOnlyList<string> added, CancellationToken cancellationToken) =>
+        WriteAddedAsync(request.Game, request.GameFolder, added, cancellationToken);
+
+    private static async Task WriteAddedAsync(Game game, string gameFolder, IReadOnlyList<string> added, CancellationToken cancellationToken)
     {
         foreach (var file in added)
         {
-            await File.WriteAllTextAsync(Path.Combine(request.GameFolder, file), request.Game.Id.SteamAppId!.Value.ToString(CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
+            await File.WriteAllTextAsync(Path.Combine(gameFolder, file), game.Id.SteamAppId!.Value.ToString(CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -448,14 +471,17 @@ public sealed class GameTestRunner(
     /// (<paramref name="limit"/>; <c>null</c> = the watch its own loading time gives, <see cref="TestRunOptions.WatchFor"/>).
     /// </summary>
     /// <param name="settle">Stop this long after the game reads as loaded (a quick run), else <c>null</c>.</param>
-    private async Task<Watch> WatchAsync(ProcessSpec spec, string label, StreamWriter log, TimeSpan? limit, string? readyShot, string? lastShot, CancellationToken cancellationToken, TimeSpan? settle = null)
+    private async Task<Watch> WatchAsync(GameStart start, string label, StreamWriter log, TimeSpan? limit, string? readyShot, string? lastShot, CancellationToken cancellationToken, TimeSpan? settle = null)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var clock = Stopwatch.StartNew();
-        await log.WriteLineAsync($"== {label} run: {spec.FileName} ==").ConfigureAwait(false);
+        await log.WriteLineAsync($"== {label} run: {start.Store?.AbsoluteUri ?? start.Program} ==").ConfigureAwait(false);
         var tail = new Queue<string>();
         var lines = new List<string>();
-        await using var process = runner.Start(spec, stop.Token);
+        await using var process = await LaunchAsync(start, stop.Token).ConfigureAwait(false);
+
+        // From when the game runs: a store may take its time first.
+        var clock = Stopwatch.StartNew();
+        var watched = process.Id;
         var reading = ReadAsync(process, log, tail, lines);
         var reads = new List<(TimeSpan At, long Bytes)>();
         TimeSpan? ready = null;
@@ -474,6 +500,13 @@ public sealed class GameTestRunner(
 
             await wait.ConfigureAwait(false);
             var now = clock.Elapsed;
+            if (process.Id != watched)
+            {
+                // A launcher handed over to the game: another process counts its own reads.
+                watched = process.Id;
+                reads.Clear();
+            }
+
             var frame = _probe.CanCapture ? _probe.Capture(process.Id) : null;
             if (frame is { HasContent: true })
             {
@@ -512,6 +545,11 @@ public sealed class GameTestRunner(
 
         var stillRunning = !process.Exit.IsCompleted;
         var ran = clock.Elapsed;
+        if (!stillRunning && process is StoreGameProcess && ran > StoreGameProcess.Grace)
+        {
+            ran -= StoreGameProcess.Grace;
+        }
+
         if (stillRunning)
         {
             await stop.CancelAsync().ConfigureAwait(false);

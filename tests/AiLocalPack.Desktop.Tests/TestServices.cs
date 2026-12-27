@@ -203,7 +203,15 @@ internal sealed class DependencyDownloads : IDisposable
 /// <summary>Runs UI updates right away on the calling thread.</summary>
 internal sealed class ImmediateUiDispatcher : IUiDispatcher
 {
-    public void Post(Action action) => action();
+    private readonly Lock _gate = new();
+
+    public void Post(Action action)
+    {
+        lock (_gate)
+        {
+            action();
+        }
+    }
 }
 
 /// <summary>Records the folders the app asked the OS to open.</summary>

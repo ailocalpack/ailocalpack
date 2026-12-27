@@ -112,6 +112,27 @@ internal sealed class LinuxGameProbe : IGameProbe
         }
     }
 
+    public GameFrame? CaptureScreen()
+    {
+        if (!CanCapture || XOpenDisplay(IntPtr.Zero) is var display && display == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        try
+        {
+            var root = XDefaultRootWindow(display);
+            var attributes = new byte[256];
+            return XGetWindowAttributes(display, root, attributes) == 0
+                ? null
+                : Grab(display, root, 0, 0, BitConverter.ToInt32(attributes, 8), BitConverter.ToInt32(attributes, 12));
+        }
+        finally
+        {
+            XCloseDisplay(display);
+        }
+    }
+
     private static GameFrame? Grab(IntPtr display, ulong drawable, int x, int y, int width, int height)
     {
         var image = XGetImage(display, drawable, x, y, (uint)width, (uint)height, AllPlanes, ZPixmap);
@@ -130,7 +151,7 @@ internal sealed class LinuxGameProbe : IGameProbe
         }
     }
 
-    private static (ulong Window, int Width, int Height) MainWindow(IntPtr display, ulong root, HashSet<int> processes)
+    internal static (ulong Window, int Width, int Height) MainWindow(IntPtr display, ulong root, HashSet<int> processes)
     {
         var clientList = XInternAtom(display, "_NET_CLIENT_LIST", true);
         var pidAtom = XInternAtom(display, "_NET_WM_PID", true);
@@ -167,7 +188,7 @@ internal sealed class LinuxGameProbe : IGameProbe
     }
 
     /// <summary>A format-32 property as its values (Xlib hands them out as C longs).</summary>
-    private static List<ulong> Longs(IntPtr display, ulong window, ulong property)
+    internal static List<ulong> Longs(IntPtr display, ulong window, ulong property)
     {
         var values = new List<ulong>();
         if (XGetWindowProperty(display, window, property, 0, 4096, false, 0, out _, out var format, out var count, out _, out var data) != 0 || data == IntPtr.Zero)
@@ -433,7 +454,7 @@ internal sealed class MacGameProbe : IGameProbe
 
         try
         {
-            return MainWindow(Tree(processId)) is { } window ? Take(window) : null;
+            return MainWindow(Tree(processId)) is { } window ? Take(window.Number) : null;
         }
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException or IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
@@ -441,13 +462,27 @@ internal sealed class MacGameProbe : IGameProbe
         }
     }
 
-    private static GameFrame? Take(long window)
+    public GameFrame? CaptureScreen()
     {
-        var file = Path.Combine(Path.GetTempPath(), $"ailocalpack-shot-{Environment.ProcessId}-{window}.bmp");
+        try
+        {
+            return CanCapture ? Take(null) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A window, or (<c>null</c>) the main screen.</summary>
+    private static GameFrame? Take(long? window)
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"ailocalpack-shot-{Environment.ProcessId}-{window ?? 0}.bmp");
         try
         {
             var start = new ProcessStartInfo("/usr/sbin/screencapture") { UseShellExecute = false, CreateNoWindow = true };
-            foreach (var argument in new[] { "-x", "-o", "-l", window.ToString(CultureInfo.InvariantCulture), "-t", "bmp", file })
+            string[] what = window is { } number ? ["-o", "-l", number.ToString(CultureInfo.InvariantCulture)] : ["-m"];
+            foreach (var argument in new[] { "-x" }.Concat(what).Concat(["-t", "bmp", file]))
             {
                 start.ArgumentList.Add(argument);
             }
@@ -473,8 +508,8 @@ internal sealed class MacGameProbe : IGameProbe
         }
     }
 
-    /// <summary>The window number of the tree's largest on-screen normal window, or <c>null</c>.</summary>
-    private static long? MainWindow(HashSet<int> processes)
+    /// <summary>The number and place (in points) of the tree's largest on-screen normal window, or <c>null</c>.</summary>
+    internal static (long Number, CGRect Bounds)? MainWindow(HashSet<int> processes)
     {
         var list = CGWindowListCopyWindowInfo(OnScreenOnly | ExcludeDesktopElements, 0);
         if (list == IntPtr.Zero)
@@ -488,7 +523,7 @@ internal sealed class MacGameProbe : IGameProbe
         var boundsKey = Key("kCGWindowBounds");
         try
         {
-            long? best = null;
+            (long, CGRect)? best = null;
             double bestArea = 0;
             for (long i = 0, count = CFArrayGetCount(list); i < count; i++)
             {
@@ -508,7 +543,7 @@ internal sealed class MacGameProbe : IGameProbe
                 if (rect.Width >= 8 && rect.Height >= 8 && area > bestArea)
                 {
                     bestArea = area;
-                    best = number;
+                    best = (number, rect);
                 }
             }
 
@@ -532,7 +567,7 @@ internal sealed class MacGameProbe : IGameProbe
         return value != IntPtr.Zero && CFNumberGetValue(value, NumberSInt64, out var number) ? number : null;
     }
 
-    private static HashSet<int> Tree(int root)
+    internal static HashSet<int> Tree(int root)
     {
         var tree = new HashSet<int> { root };
         var queue = new Queue<int>([root]);
@@ -563,7 +598,7 @@ internal sealed class MacGameProbe : IGameProbe
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct CGRect
+    internal struct CGRect
     {
         public double X;
         public double Y;

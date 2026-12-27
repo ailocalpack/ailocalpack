@@ -24,4 +24,8 @@
         <ProjectReference Include="..\AiLocalPack.Agents\AiLocalPack.Agents.csproj" />
         <ProjectReference Include="..\AiLocalPack.Pipeline\AiLocalPack.Pipeline.csproj" />
     </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AiLocalPack.Cli.Tests" />
+  </ItemGroup>
+
 </Project>

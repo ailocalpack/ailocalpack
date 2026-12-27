@@ -29,6 +29,17 @@ public interface IAgentAdapter
     /// enumeration early kills the process tree too.
     /// </summary>
     IAsyncEnumerable<AgentEvent> RunAsync(AgentInstallation installation, AgentRunRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>What this installation of the agent can do beyond the common contract.</summary>
+    AgentAbilities AbilitiesOf(AgentInstallation installation) => AgentAbilities.Default;
+}
+
+/// <summary>What an agent can do in a conversation with the player.</summary>
+/// <param name="BuiltinTools">It has file and command tools of its own (<see cref="AgentRunRequest.BuiltinTools"/>); the player's own models have none.</param>
+/// <param name="RelaysPermissions">It asks the app before it uses a tool nobody allowed yet (<see cref="AgentRunRequest.PermissionTool"/>); otherwise such a use is refused.</param>
+public sealed record AgentAbilities(bool BuiltinTools, bool RelaysPermissions)
+{
+    public static AgentAbilities Default { get; } = new(true, false);
 }
 
 /// <summary>Where an agent's program comes from.</summary>
@@ -132,6 +143,26 @@ public sealed record AgentRunRequest(string Prompt, string WorkingDirectory)
     /// </summary>
     public bool AllowUnsandboxed { get; init; }
 
-    /// <summary>A session to continue (from <see cref="AgentSessionStarted.SessionId"/>), else a new one.</summary>
+    /// <summary>
+    /// A session to continue (from <see cref="AgentSessionStarted.SessionId"/>), else a new one. A session that is gone
+    /// ends the run with <see cref="AgentErrorKind.SessionLost"/>.
+    /// </summary>
     public string? ResumeSessionId { get; init; }
+
+    /// <summary>
+    /// Shorten the conversation once it holds about this many tokens (<see cref="AgentCompacted"/>), so a long one costs
+    /// no more than a short one; <c>null</c> = the agent's own way.
+    /// </summary>
+    public int? CompactAt { get; init; }
+
+    /// <summary>
+    /// The MCP tool that answers the agent's permission questions (<c>mcp__&lt;server&gt;__&lt;tool&gt;</c>; an agent with
+    /// <see cref="AgentAbilities.RelaysPermissions"/>). With it, a tool of <see cref="BuiltinTools"/> that reaches out of the
+    /// working folder (a command the sandbox doesn't hold, a web page) is asked about; without it, it runs or is refused
+    /// as the other options say.
+    /// </summary>
+    public string? PermissionTool { get; init; }
+
+    /// <summary>Folders besides the working folder the file tools may read, never change (the installed game).</summary>
+    public IReadOnlyList<string> ReadOnlyFolders { get; init; } = [];
 }

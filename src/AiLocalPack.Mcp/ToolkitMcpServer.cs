@@ -49,13 +49,18 @@ public static class ToolkitMcpServer
             Add(tools, new LimitTools(session));
         }
 
+        if (!session.AppTools.IsEmpty)
+        {
+            Add(tools, new AppTools(session), name => AppTools.IsOffered(name, session.AppTools));
+        }
+
         return tools;
     }
 
-    private static void Add(McpServerPrimitiveCollection<McpServerTool> tools, object target)
+    private static void Add(McpServerPrimitiveCollection<McpServerTool> tools, object target, Func<string, bool>? offered = null)
     {
         foreach (var method in target.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                     .Where(m => m.GetCustomAttribute<McpServerToolAttribute>() is not null))
+                     .Where(m => m.GetCustomAttribute<McpServerToolAttribute>() is { } tool && (offered is null || offered(tool.Name ?? m.Name))))
         {
             tools.Add(McpServerTool.Create(method, target, new McpServerToolCreateOptions { SerializerOptions = SerializerOptions }));
         }

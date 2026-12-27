@@ -77,7 +77,8 @@ internal sealed class PatchBuild(Game game, PipelineAgent agent, BuildServices s
             PromptValues.RebuildUnknown(game.Name, job.Language, gameFolder, collected.Translations.Count),
             game.Name,
             cancellationToken,
-            new AgentWorkspace(files.AgentFolder, installed)).ConfigureAwait(false);
+            new AgentWorkspace(files.AgentFolder, installed),
+            extras: new AgentRunExtras(Conversation: new AgentConversationRun())).ConfigureAwait(false);
         if (run.Stop is { } stop)
         {
             return stop;

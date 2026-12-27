@@ -5278,4 +5278,118 @@
   <data name="Gen_Start_JobOpen" xml:space="preserve">
     <value>Another translation of this game isn't finished yet. Finish it or delete its conversation first.</value>
   </data>
+  <data name="Fix_Permission_Game" xml:space="preserve">
+    <value>{0} wants to play the game</value>
+  </data>
+  <data name="Fix_Permission_Game_Note" xml:space="preserve">
+    <value>It starts the game, looks at its window and presses keys and mouse buttons in it to check the translation. Leave the mouse and keyboard alone meanwhile. Afterwards the game closes and its files are put back.</value>
+  </data>
+  <data name="Fix_Permission_Screen" xml:space="preserve">
+    <value>{0} wants to look at your screen</value>
+  </data>
+  <data name="Fix_Permission_Screen_Note" xml:space="preserve">
+    <value>A picture of the whole screen goes to {0}, with everything open on it. Close what it shouldn't see first.</value>
+  </data>
+  <data name="Fix_Permission_Web" xml:space="preserve">
+    <value>{0} wants to use the web</value>
+  </data>
+  <data name="Fix_Permission_Web_Note" xml:space="preserve">
+    <value>This search or address goes out to the internet.</value>
+  </data>
+  <data name="Fix_Permission_Command" xml:space="preserve">
+    <value>{0} wants to run a command</value>
+  </data>
+  <data name="Fix_Permission_Command_Note" xml:space="preserve">
+    <value>It runs on your computer with your rights, without a sandbox.</value>
+  </data>
+  <data name="Fix_Permission_File" xml:space="preserve">
+    <value>{0} wants to change a file</value>
+  </data>
+  <data name="Fix_Permission_File_Note" xml:space="preserve">
+    <value>The file is outside the agent's own folder.</value>
+  </data>
+  <data name="Fix_Permission_Tool" xml:space="preserve">
+    <value>{0} wants to use another tool</value>
+  </data>
+  <data name="Fix_Permission_Once" xml:space="preserve">
+    <value>Allow once</value>
+  </data>
+  <data name="Fix_Permission_Conversation" xml:space="preserve">
+    <value>Allow for this conversation</value>
+  </data>
+  <data name="Fix_Permission_Deny" xml:space="preserve">
+    <value>Don't allow</value>
+  </data>
+  <data name="Fix_Permission_Allowed" xml:space="preserve">
+    <value>You allowed: {0}</value>
+  </data>
+  <data name="Fix_Permission_Refused" xml:space="preserve">
+    <value>You didn't allow: {0}</value>
+  </data>
+  <data name="Fix_Permission_Name_Game" xml:space="preserve">
+    <value>playing the game</value>
+  </data>
+  <data name="Fix_Permission_Name_Screen" xml:space="preserve">
+    <value>looking at the screen</value>
+  </data>
+  <data name="Fix_Permission_Name_Web" xml:space="preserve">
+    <value>using the web</value>
+  </data>
+  <data name="Fix_Permission_Name_Command" xml:space="preserve">
+    <value>running a command</value>
+  </data>
+  <data name="Fix_Permission_Name_File" xml:space="preserve">
+    <value>changing a file</value>
+  </data>
+  <data name="Fix_Permission_Name_Tool" xml:space="preserve">
+    <value>using another tool</value>
+  </data>
+  <data name="Fix_Feed_Show" xml:space="preserve">
+    <value>What the agent did ({0})</value>
+  </data>
+  <data name="Fix_Feed_Compacted" xml:space="preserve">
+    <value>The conversation so far was shortened to a summary for the agent; nothing is lost here</value>
+  </data>
+  <data name="Fix_Feed_Picture" xml:space="preserve">
+    <value>What the agent saw</value>
+  </data>
+  <data name="Fix_Queued" xml:space="preserve">
+    <value>Sent when {0} finishes</value>
+  </data>
+  <data name="Fix_Queued_Remove" xml:space="preserve">
+    <value>Take back</value>
+  </data>
+  <data name="Fix_Placeholder_Running" xml:space="preserve">
+    <value>Write what comes to mind: it is sent when {0} finishes</value>
+  </data>
+  <data name="Fix_Step_GameStart" xml:space="preserve">
+    <value>Started the game</value>
+  </data>
+  <data name="Fix_Step_GameLook" xml:space="preserve">
+    <value>Looked at the game</value>
+  </data>
+  <data name="Fix_Step_GameAct" xml:space="preserve">
+    <value>Played the game</value>
+  </data>
+  <data name="Fix_Step_GameStop" xml:space="preserve">
+    <value>Closed the game</value>
+  </data>
+  <data name="Fix_Step_ScreenLook" xml:space="preserve">
+    <value>Asked for a picture of the screen</value>
+  </data>
+  <data name="Fix_Step_WebSearch" xml:space="preserve">
+    <value>Searched the web</value>
+  </data>
+  <data name="Fix_Step_WebFetch" xml:space="preserve">
+    <value>Opened a web page</value>
+  </data>
+  <data name="Activity_Event_AgentAsks" xml:space="preserve">
+    <value>The agent asks for your permission</value>
+  </data>
+  <data name="Activity_Detail_AgentAsks" xml:space="preserve">
+    <value>It waits for your answer in Create with AI</value>
+  </data>
+  <data name="Activity_Action_Answer" xml:space="preserve">
+    <value>Answer</value>
+  </data>
 </root>

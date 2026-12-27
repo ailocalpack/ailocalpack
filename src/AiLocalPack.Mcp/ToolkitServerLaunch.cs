@@ -35,13 +35,14 @@ public static class ToolkitServerLaunch
         return (app.Executable, language is null ? app.With(own) : app.With([.. own, "--lang", language]));
     }
 
-    /// <summary>The options of <c>--mcp-server --root &lt;dir&gt; --job &lt;dir&gt; [--lang &lt;tag&gt;] [--tool &lt;id&gt;] [--test-runs &lt;n&gt;]</c>, or the reason they are wrong.</summary>
+    /// <summary>The options of <c>--mcp-server --root &lt;dir&gt; --job &lt;dir&gt; [--lang &lt;tag&gt;] [--tool &lt;id&gt;] [--test-runs &lt;n&gt;] [--app-tools &lt;list&gt;]</c>, or the reason they are wrong.</summary>
     public static (ToolkitServerOptions? Options, string? Error) Parse(IReadOnlyList<string> args, RecipeTools tools)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(tools);
         string? root = null, job = null, language = null, tool = null;
         int? testRuns = null;
+        AgentAppToolsOffer appTools = default;
         for (var i = IsRequested(args) ? 1 : 0; i < args.Count; i++)
         {
             if (i + 1 >= args.Count)
@@ -59,6 +60,11 @@ public static class ToolkitServerLaunch
                     testRuns = runs;
                     i++;
                     break;
+                case "--app-tools" when AgentAppToolsOffer.TryParse(args[i + 1], out var offer):
+                    appTools = offer;
+                    i++;
+                    break;
+                case "--app-tools": return (null, "--app-tools needs a list of game, screen, permission.");
                 case "--test-runs": return (null, "--test-runs needs a number from 1 to 20.");
                 default: return (null, $"Unknown option '{args[i]}'.");
             }
@@ -76,7 +82,7 @@ public static class ToolkitServerLaunch
 
         return language is not null && !GameLanguages.Tags.Contains(language, StringComparer.Ordinal)
             ? (null, $"'{language}' is not a supported language tag (e.g. en, ru, pt-BR).")
-            : (new ToolkitServerOptions(root, job, language, tools) { Reader = tool, TestRuns = testRuns }, null);
+            : (new ToolkitServerOptions(root, job, language, tools) { Reader = tool, TestRuns = testRuns, AppTools = appTools }, null);
     }
 
     /// <summary>

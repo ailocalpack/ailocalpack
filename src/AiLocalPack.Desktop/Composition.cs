@@ -283,7 +283,11 @@ internal static class Composition
             baselines: sp.GetRequiredService<TestRunBaselines>(),
             environment: sp.GetRequiredService<OsEnvironment>(),
             processes: sp.GetRequiredService<IProcessList>(),
-            trials: new GameTrials(sp.GetRequiredService<AppPaths>(), FileCloner.Create(), sp.GetRequiredService<ILogger<GameTrials>>())));
+            trials: new GameTrials(sp.GetRequiredService<AppPaths>(), FileCloner.Create(), sp.GetRequiredService<ILogger<GameTrials>>()),
+            starter: sp.GetRequiredService<IProcessStarter>(),
+            foreign: new SystemForeignProcesses(),
+            input: GameInputs.For(sp.GetRequiredService<OsEnvironment>().Os)));
+        services.AddSingleton<AgentPermissionDesk>();
         services.AddSingleton(sp => new GameViews(sp.GetRequiredService<AppPaths>()));
         services.AddSingleton<PipelineStagesFactory>();
         services.AddSingleton<IGenerationStagesFactory>(sp => sp.GetRequiredService<PipelineStagesFactory>());

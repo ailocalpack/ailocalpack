@@ -21,6 +21,9 @@ public sealed record ToolkitServerOptions(string Root, string JobFolder, string?
     /// <summary>How many game runs the agent may ask for with <c>test_run</c> (<c>--test-runs</c>); <c>null</c> = the tool isn't offered.</summary>
     public int? TestRuns { get; init; }
 
+    /// <summary>What the app does for the agent while it runs (<see cref="AppTools"/>); nothing by default.</summary>
+    public AgentAppToolsOffer AppTools { get; init; }
+
     /// <summary>
     /// The game as the tools read it: <see cref="Root"/> without the pack installed there (<see cref="GameViews"/>,
     /// _Live game folder_), so the strings and the files' text are the game's own; <c>null</c> = the folder as it is.
@@ -91,6 +94,9 @@ public sealed class ToolkitSession
 
     /// <summary>Whether <c>test_run</c> is offered (<see cref="ToolkitServerOptions.TestRuns"/>).</summary>
     public int? TestRuns => options.TestRuns;
+
+    /// <summary>Which of the app's own tools are offered (<see cref="ToolkitServerOptions.AppTools"/>).</summary>
+    public AgentAppToolsOffer AppTools => options.AppTools;
 
     /// <summary>Serializes the tool calls (the SDK may run requests concurrently).</summary>
     public object Gate { get; } = new();

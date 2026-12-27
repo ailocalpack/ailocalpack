@@ -66,14 +66,21 @@ public sealed class ClaudeCodeAdapter(
         }
     }
 
+    /// <summary>It relays permission questions from <see cref="ClaudeCodeCommandLine.AsksVersion"/> on.</summary>
+    public override AgentAbilities AbilitiesOf(AgentInstallation installation)
+    {
+        ArgumentNullException.ThrowIfNull(installation);
+        return new AgentAbilities(BuiltinTools: true, RelaysPermissions: AgentPrograms.IsAtLeast(installation.Version, ClaudeCodeCommandLine.AsksVersion));
+    }
+
     protected override AgentRunProcess CreateRunProcess(AgentInstallation installation, AgentRunRequest request)
     {
         string? scratch = null;
         string? mcpConfig = null;
         string? systemPrompt = null;
         string? settings = null;
-        var commands = request.BuiltinTools.Contains(AgentBuiltinTool.RunCommands);
-        if (request.McpServers.Count > 0 || !string.IsNullOrEmpty(request.SystemPrompt) || commands)
+        var needsSettings = ClaudeCodeCommandLine.NeedsSettings(request);
+        if (request.McpServers.Count > 0 || !string.IsNullOrEmpty(request.SystemPrompt) || needsSettings)
         {
             var config = request.McpServers.Count > 0 ? ClaudeCodeCommandLine.McpConfig(request.McpServers) : null;
             scratch = Directory.CreateTempSubdirectory("ailocalpack-claude-").FullName;
@@ -89,7 +96,7 @@ public sealed class ClaudeCodeAdapter(
                 File.WriteAllText(systemPrompt, request.SystemPrompt);
             }
 
-            if (commands)
+            if (needsSettings)
             {
                 settings = Path.Combine(scratch, ClaudeCodeCommandLine.SettingsFileName);
                 File.WriteAllText(settings, ClaudeCodeCommandLine.Settings(request));
@@ -109,7 +116,7 @@ public sealed class ClaudeCodeAdapter(
             StandardInput = request.Prompt,
             Environment = environment,
         };
-        var arguments = ClaudeCodeCommandLine.Arguments(request, mcpConfig, systemPrompt, settings);
+        var arguments = ClaudeCodeCommandLine.Arguments(request, mcpConfig, systemPrompt, settings, installation.Version);
         var spec = Spec(installation, arguments, template);
         return new AgentRunProcess(spec) { ScratchDirectory = scratch };
     }

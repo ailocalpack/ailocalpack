@@ -313,6 +313,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         if (_fixes is not null)
         {
             _fixes.Changed += OnFixChanged;
+            _fixes.Progressed += OnFixProgressed;
         }
 
         RefreshRequest();
@@ -396,6 +397,23 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         {
             publish.Execute(null);
         }
+    }
+
+    private int _progressPosted;
+
+    /// <summary>The agent did one more thing: only the running turn's feed follows, many reports in one go.</summary>
+    private void OnFixProgressed(object? sender, GameId game)
+    {
+        if (game != _game.Id || Interlocked.Exchange(ref _progressPosted, 1) == 1)
+        {
+            return;
+        }
+
+        _ui.Post(() =>
+        {
+            Interlocked.Exchange(ref _progressPosted, 0);
+            Fix?.RefreshLive();
+        });
     }
 
     private void OnFixChanged(object? sender, GameId game)
@@ -1129,6 +1147,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         if (_fixes is not null)
         {
             _fixes.Changed -= OnFixChanged;
+            _fixes.Progressed -= OnFixProgressed;
         }
 
         _agents.ModelsChanged -= OnModelsChanged;

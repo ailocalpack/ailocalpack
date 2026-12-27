@@ -133,6 +133,11 @@ public sealed class McpToolHostFactory : ILlmToolHostFactory
                     {
                         text.Append(t.Text);
                     }
+                    else if (block is ImageContentBlock)
+                    {
+                        // Tool messages of the protocol carry text only.
+                        text.Append(text.Length > 0 ? "\n" : string.Empty).Append("(A picture came with this result; your own models can't be shown pictures yet, so say you couldn't look at it.)");
+                    }
                 }
 
                 return new LlmToolOutput(text.Length == 0 && result.StructuredContent is { } structured ? structured.ToString() : text.ToString(), result.IsError == true);

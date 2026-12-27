@@ -30,6 +30,33 @@ public sealed class McpCommandTests
     }
 
     [Fact]
+    public async Task What_gen_fix_offers_the_agent_is_served()
+    {
+        // Arrange
+        using var dir = new TempDir();
+        RpgMakerFixture.Create(dir.Combine("game"));
+        var dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host ? host : "dotnet";
+        await using var client = await McpClient.CreateAsync(
+            new StdioClientTransport(new StdioClientTransportOptions
+            {
+                Command = dotnet,
+                Arguments =
+                [
+                    Path.Combine(AppContext.BaseDirectory, "ailocalpack.dll"), "mcp", "--root", dir.Combine("game"), "--job", dir.Combine("job"), "--lang", "ru",
+                    "--tool", "rpgmaker", "--test-runs", "5", "--app-tools", "game,screen,permission",
+                ],
+                EnvironmentVariables = new Dictionary<string, string?> { ["AILOCALPACK_HOME"] = dir.Combine("home"), ["AILOCALPACK_TOOLKIT_ALL_ENGINES"] = "1" },
+            }),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        tools.Select(t => t.Name).Should().Contain(["test_run", "game_start", "game_act", "screen_look", "ask_player"]);
+    }
+
+    [Fact]
     public async Task Missing_working_copy_exits_1_with_the_reason()
     {
         // Arrange

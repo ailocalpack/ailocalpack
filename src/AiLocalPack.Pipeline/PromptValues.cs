@@ -132,8 +132,16 @@ public static class PromptValues
         ? "You work on the game as the player has it installed. Work only through the tools of the `ailocalpack` server: `search` and `get_strings` find strings with their translations, `put_translations` stores fixed translations, `get_glossary` and `put_glossary` read and change the glossary. Never try to change the game's files: the app rebuilds them from the translations."
         : $"The toolkit can't read this game's files, so earlier you wrote the extract and rebuild scripts in `scripts/` of your workspace (your working folder; `scripts/README.md` says how they run). The game is installed at `{gamePath}`: only read it, never change, move or delete anything there; copy a file into your workspace to work on it. Your commands run in a sandbox that can write only inside the workspace and has no network. Strings and their translations are reached with the `ailocalpack` tools (`search`, `get_strings`, `put_translations`, `get_glossary`, `put_glossary`).";
 
-    public static Dictionary<string, string> SystemFix(string gameName, string language, string? gamePath) => new(StringComparer.Ordinal)
+    /// <param name="plays">The agent can open the game and play it (<see cref="AgentToolHost"/>).</param>
+    /// <param name="asks">It has file, command and web tools and the player is asked where they reach further.</param>
+    public static Dictionary<string, string> SystemFix(string gameName, string language, string? gamePath, bool plays = false, bool asks = false) => new(StringComparer.Ordinal)
     {
+        ["play"] = plays
+            ? "And you can play the game: `game_start` opens it with your translation (through Steam or another store when it has to), `game_act` presses keys and clicks in its window and shows you what happened, `game_look` looks again, `game_stop` closes it. A game that only starts proves little, and a title screen, a logo or the credits prove nothing about the text the player means. So go there: skip the intro (escape, enter, space, a click; try them one after another and look), open the menu, start a new game, walk or click on until you see the text in question, and read it on the picture. Compare with the untranslated game (`game_start` with `translated: false`) when you can't tell what it should look like. When a start fails, read why and try another way (`via`, `program`, `arguments`) before you give up. Never overwrite, delete or load over the player's saves, and never buy, send or sign in to anything. Close the game when you are done."
+            : "You can't play the game here, only see how it starts: say plainly what you couldn't check and what the player should look at.",
+        ["access"] = asks
+            ? "You also have your own tools for files, commands and the web. Your working folder is yours: use it for notes and scripts. The game's folder is only for reading. What reaches further (a command, a web page, a picture of the whole screen, the first start of the game) asks the player first by itself; when they say no, accept it and find another way. A player is at the computer: when a store shows a dialog or something else is in your way, look at the screen with `screen_look` or tell them what to do."
+            : "Use only the tools you have been given.",
         ["gameName"] = gameName,
         ["languageName"] = LanguageName(language),
         ["languageTag"] = language,
@@ -177,6 +185,15 @@ public static class PromptValues
     /// <param name="attachments">What the player sent, rendered (<see cref="FixPrompt.Attachments"/>).</param>
     /// <param name="history">The conversation so far, rendered (<see cref="FixPrompt.History"/>).</param>
     /// <param name="scripts">The game is read by the agent's own scripts (unknown engines).</param>
+    /// <param name="since">What happened since the agent's last reply (<see cref="FixPrompt.Since"/>).</param>
+    public static Dictionary<string, string> FixNext(int draft, string request, string attachments, string since) => new(StringComparer.Ordinal)
+    {
+        ["draft"] = draft.ToString(CultureInfo.InvariantCulture),
+        ["request"] = request.Trim(),
+        ["attachments"] = attachments,
+        ["since"] = since,
+    };
+
     public static Dictionary<string, string> Fix(string gameName, EngineKind engine, int strings, int draft, string request, string attachments, string history, bool scripts) => new(StringComparer.Ordinal)
     {
         ["gameName"] = gameName,

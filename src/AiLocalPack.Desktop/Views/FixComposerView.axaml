@@ -9,11 +9,37 @@
          (design §6 "one conversation", 2026-11-14): the request with its attachments, Send / Stop,
          the cost and privacy lines. -->
     <StackPanel Spacing="8">
+        <!-- The agent asks for a permission: over the composer, in view wherever the thread is scrolled -->
+        <ContentControl Content="{Binding Permission}" IsVisible="{Binding HasPermission}">
+            <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="gp:FixPermissionCard">
+                    <Border x:Name="FixPermission" Classes="fixAsk" AutomationProperties.Name="{Binding Title}" AutomationProperties.LiveSetting="Assertive">
+                        <StackPanel Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Viewbox Classes="icon" Width="18" Height="18">
+                                    <Path Classes="icon" Data="{Binding Icon, Converter={x:Static views:ResourceKeyConverter.Instance}}" Stroke="{DynamicResource AppWarnBrush}" />
+                                </Viewbox>
+                                <TextBlock FontWeight="Bold" Text="{Binding Title}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <ScrollViewer MaxHeight="120" IsVisible="{Binding HasDetail}">
+                                <SelectableTextBlock x:Name="FixPermissionDetail" Classes="code" Text="{Binding Detail}" TextWrapping="Wrap" />
+                            </ScrollViewer>
+                            <TextBlock Classes="muted" FontSize="13" Text="{Binding Note}" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
+                            <WrapPanel ItemSpacing="8" LineSpacing="6">
+                                <Button x:Name="FixAllowOnce" Classes="accent" Command="{Binding OnceCommand}" Content="{l:Loc Fix_Permission_Once}" />
+                                <Button x:Name="FixAllowConversation" Classes="ghost" Command="{Binding ConversationCommand}" IsVisible="{Binding CanRemember}" Content="{l:Loc Fix_Permission_Conversation}" />
+                                <Button x:Name="FixDeny" Classes="bare" Command="{Binding DenyCommand}" Content="{l:Loc Fix_Permission_Deny}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
         <Border x:Name="FixComposer" Classes="fixComposer">
             <StackPanel Spacing="8">
-                <TextBox x:Name="FixRequest" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}" IsEnabled="{Binding ShowSend}"
+                <TextBox x:Name="FixRequest" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}" IsEnabled="{Binding CanAsk}"
                          MaxLength="4000" AutomationProperties.Name="{l:Loc Fix_Request_Label}" />
-                <DockPanel>
+                <DockPanel HorizontalSpacing="8">
                     <Button x:Name="FixSend" DockPanel.Dock="Right" Classes="genAction" Command="{Binding SendCommand}" IsVisible="{Binding ShowSend}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Viewbox Classes="icon" Width="16" Height="16">

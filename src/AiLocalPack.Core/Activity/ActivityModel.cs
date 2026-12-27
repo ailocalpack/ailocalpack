@@ -106,6 +106,12 @@ public enum ActivityEventKind
     /// agent and version. An agent the player installed is never offered (they update it the way they installed it).
     /// </summary>
     AgentUpdateAvailable,
+
+    /// <summary>
+    /// The agent of a running fix asks for a permission (play the game, look at the screen, run a command…): a decision
+    /// (<c>Answer</c> opens the Create with AI tab) until it is answered or the agent stops.
+    /// </summary>
+    AgentAsks,
 }
 
 /// <summary>An event's tone; always shown as icon + text, never color only.</summary>
@@ -289,7 +295,8 @@ public static class ActivityEvents
         ActivityEventKind.InstallFailed or ActivityEventKind.UninstallFailed or ActivityEventKind.ReapplyFailed
             or ActivityEventKind.AutoReapplyFailed or ActivityEventKind.PublishFailed or ActivityEventKind.PullRequestFailed
             or ActivityEventKind.TranslationCrashed => ActivityTone.Bad,
-        ActivityEventKind.PackIncompatible or ActivityEventKind.PackNotApplied or ActivityEventKind.GlossaryReview => ActivityTone.Attention,
+        ActivityEventKind.PackIncompatible or ActivityEventKind.PackNotApplied or ActivityEventKind.GlossaryReview
+            or ActivityEventKind.AgentAsks => ActivityTone.Attention,
         ActivityEventKind.GenerationPaused => ActivityTone.Paused,
         _ => ActivityTone.Info,
     };
@@ -301,7 +308,7 @@ public static class ActivityEvents
     public static bool IsDecisionKind(ActivityEventKind kind) =>
         kind is ActivityEventKind.AutoReapplyFailed or ActivityEventKind.PackIncompatible or ActivityEventKind.PackNotApplied
             or ActivityEventKind.GenerationPaused or ActivityEventKind.GlossaryReview or ActivityEventKind.PullRequestFailed
-            or ActivityEventKind.TranslationCrashed;
+            or ActivityEventKind.TranslationCrashed or ActivityEventKind.AgentAsks;
 
     /// <summary>Decisions about a game's installed pack: settled once the pack is installed, re-applied or uninstalled again.</summary>
     public static bool IsPackProblem(ActivityEventKind kind) =>

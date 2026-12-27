@@ -105,7 +105,8 @@ public sealed class BuildRepair(Game game, PipelineAgent agent, RecipeTools tool
         var host = new FixTestRuns(game, tools, services, context, source, working, (number, _) =>
             BuildStage.Step(context, new BuildProgress(BuildStep.Repairing, RepairRuns: number)));
         host.Clean();
-        var extras = new AgentRunExtras(system, null, "repair", FixTestRuns.MaxRuns);
+        var extras = new AgentRunExtras(system, null, "repair", FixTestRuns.MaxRuns, new AgentConversationRun());
+        var abilities = await agent.AbilitiesAsync(cancellationToken).ConfigureAwait(false);
         using var serving = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var served = host.ServeAsync(serving.Token);
         PipelineAgentResult run;
@@ -114,7 +115,7 @@ public sealed class BuildRepair(Game game, PipelineAgent agent, RecipeTools tool
             run = await agent.RunAsync(context, PromptTemplate.RepairBuild, values, game.Name, cancellationToken,
                 workspace: scripts ? new AgentWorkspace(working, services.Originals(context.GameFolder)) : null,
                 logTag: "Repair",
-                extraTools: new HashSet<AgentBuiltinTool> { AgentBuiltinTool.ReadFiles },
+                extraTools: abilities.BuiltinTools ? new HashSet<AgentBuiltinTool> { AgentBuiltinTool.ReadFiles } : null,
                 extras: extras).ConfigureAwait(false);
         }
         finally

@@ -153,6 +153,9 @@ internal sealed class FakeFixRunners(TimeProvider time) : IFixRunnerFactory, IFi
 
     public IFixRunner Create(Game game, GenerationJobEntry entry) => Refuse is { } e ? throw e : this;
 
+    /// <summary>What the running agent did, reported when a request comes.</summary>
+    public IReadOnlyList<FixActivity> Activity { get; set; } = [];
+
     public async Task<FixTurn> SendAsync(GenerationJobEntry entry, FixRequest request, IProgress<FixProgress>? progress, CancellationToken cancellationToken)
     {
         Requests.Add(request);
@@ -163,7 +166,7 @@ internal sealed class FakeFixRunners(TimeProvider time) : IFixRunnerFactory, IFi
         state = state.With(player);
         files.Write(state);
         var id = state.NextTurnId;
-        progress?.Report(new FixProgress(id, ["search"], null));
+        progress?.Report(new FixProgress(id, ["search"], null) { Activity = Activity });
         if (Hold)
         {
             await _release.Task.WaitAsync(cancellationToken);

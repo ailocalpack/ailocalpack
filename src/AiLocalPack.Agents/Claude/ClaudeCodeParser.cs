@@ -9,6 +9,9 @@ namespace AiLocalPack.Agents.Claude;
 /// <list type="bullet">
 /// <item><c>system</c> / <c>init</c> → <see cref="AgentSessionStarted"/> (<c>session_id</c>, <c>model</c>); other system
 /// messages (hooks, thinking tokens, denied permissions) are left out.</item>
+/// <item><c>system</c> / <c>compact_boundary</c> → <see cref="AgentCompacted"/> (<c>compact_metadata</c>'s <c>pre_tokens</c>,
+/// <c>post_tokens</c>; checked with 2.1.325).</item>
+/// <item>"No conversation found with session ID" on standard error or in the result → <see cref="AgentErrorKind.SessionLost"/> as well.</item>
 /// <item><c>assistant</c>: each <c>text</c> block → <see cref="AgentMessage"/>, each <c>tool_use</c> →
 /// <see cref="AgentToolCall"/> (thinking left out); an assistant message with <c>error</c> is Claude Code reporting a
 /// failed API call in its text: <c>authentication_failed</c> / <c>oauth_org_not_allowed</c> →
@@ -73,8 +76,19 @@ public sealed class ClaudeCodeParser : IAgentOutputParser
     private AgentError Malformed(string reason) =>
         new(AgentErrorKind.Malformed, string.Create(CultureInfo.InvariantCulture, $"Output line {_line}: {reason}."));
 
-    private static IEnumerable<AgentEvent> System(JsonElement root) =>
-        Text(root, "subtype") == "init" ? [new AgentSessionStarted(Text(root, "session_id"), Text(root, "model"))] : [];
+    private static IEnumerable<AgentEvent> System(JsonElement root) => Text(root, "subtype") switch
+    {
+        "init" => [new AgentSessionStarted(Text(root, "session_id"), Text(root, "model"))],
+        "compact_boundary" => [Compacted(root)],
+        _ => [],
+    };
+
+    private static AgentCompacted Compacted(JsonElement root)
+    {
+        var metadata = root.TryGetProperty("compact_metadata", out var value) && value.ValueKind == JsonValueKind.Object ? value : default;
+        long? Tokens(string name) => metadata.ValueKind == JsonValueKind.Object && Count(metadata, name) is > 0 and var n ? n : null;
+        return new AgentCompacted(Tokens("pre_tokens"), Tokens("post_tokens"));
+    }
 
     private IEnumerable<AgentEvent> Assistant(JsonElement root)
     {
@@ -255,6 +269,11 @@ public sealed class ClaudeCodeParser : IAgentOutputParser
             events.Add(new AgentError(AgentErrorKind.SandboxUnavailable, message));
         }
 
+        if (IsSessionLost(message))
+        {
+            events.Add(new AgentError(AgentErrorKind.SessionLost, message));
+        }
+
         events.Add(new AgentDone(AgentOutcome.Failed, string.IsNullOrEmpty(result) ? null : result, message));
         return events;
     }
@@ -264,7 +283,11 @@ public sealed class ClaudeCodeParser : IAgentOutputParser
         text.Contains(SandboxUnavailableText, StringComparison.OrdinalIgnoreCase);
 
     public IEnumerable<AgentEvent> ParseErrorLine(string line) =>
-        IsSandboxUnavailable(line) ? [new AgentDiagnostic(line), new AgentError(AgentErrorKind.SandboxUnavailable, line.Trim())] : [new AgentDiagnostic(line)];
+        IsSandboxUnavailable(line) ? [new AgentDiagnostic(line), new AgentError(AgentErrorKind.SandboxUnavailable, line.Trim())]
+        : IsSessionLost(line) ? [new AgentDiagnostic(line), new AgentError(AgentErrorKind.SessionLost, line.Trim())]
+        : [new AgentDiagnostic(line)];
+
+    private static bool IsSessionLost(string text) => text.Contains("No conversation found with session ID", StringComparison.OrdinalIgnoreCase);
 
     private const string SandboxUnavailableText = "Sandbox required but unavailable";
 

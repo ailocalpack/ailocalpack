@@ -46,9 +46,15 @@ internal sealed class FixTestRuns(
 
     private int QuickLeft => MaxQuickRuns - _quickRuns;
 
+    /// <summary>Held while a build in <see cref="BuildFolder"/> is made and tried (<see cref="AgentToolHost"/> plays from it too).</summary>
+    public SemaphoreSlim Gate { get; } = new(1, 1);
+
+    /// <summary>Whether the agent has the game open itself: a test run is refused meanwhile (not counted).</summary>
+    public Func<bool>? IsPlaying { get; set; }
+
     private TestRunMailbox Mailbox => new(context.Folder);
 
-    private string BuildFolder => Path.Combine(context.Folder, "test-build");
+    public string BuildFolder => Path.Combine(context.Folder, "test-build");
 
     /// <summary>Answers asks until <paramref name="cancellationToken"/> fires (the agent's run ended or was stopped).</summary>
     public async Task ServeAsync(CancellationToken cancellationToken)
@@ -113,6 +119,21 @@ internal sealed class FixTestRuns(
 
     private async Task<TestRunAnswer> AnswerAsync(TestRunAsk ask, CancellationToken cancellationToken)
     {
+        await Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return IsPlaying?.Invoke() == true
+                ? Answer("refused", "You have the game open: call game_stop first. This call didn't count.")
+                : await TryAsync(ask, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
+    private async Task<TestRunAnswer> TryAsync(TestRunAsk ask, CancellationToken cancellationToken)
+    {
         if (ask.Quick ? _quickRuns >= MaxQuickRuns : _runs >= MaxRuns)
         {
             return Answer("refused", ask.Quick
@@ -172,7 +193,7 @@ internal sealed class FixTestRuns(
         return Answer(result, shots, started) with { Laid = laid };
     }
 
-    private async Task<(IReadOnlyList<string> Files, TestRunAnswer? Answer)> PrepareAsync(IReadOnlyList<string>? untranslated, CancellationToken cancellationToken)
+    public async Task<(IReadOnlyList<string> Files, TestRunAnswer? Answer)> PrepareAsync(IReadOnlyList<string>? untranslated, CancellationToken cancellationToken)
     {
         var stored = context.Files.ReadStrings();
         PatchBuild.DeleteFolder(BuildFolder);

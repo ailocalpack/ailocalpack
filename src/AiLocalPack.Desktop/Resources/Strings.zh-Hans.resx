@@ -5104,4 +5104,118 @@
   <data name="Gen_Start_JobOpen" xml:space="preserve">
     <value>这款游戏的另一个翻译尚未完成。请先完成它或删除它的对话。</value>
   </data>
+  <data name="Fix_Permission_Game" xml:space="preserve">
+    <value>{0} 想要玩这个游戏</value>
+  </data>
+  <data name="Fix_Permission_Game_Note" xml:space="preserve">
+    <value>智能体会启动游戏，查看游戏窗口，并在其中按键和点击鼠标来检查翻译。期间请不要动鼠标和键盘。之后游戏会关闭，文件会恢复原样。</value>
+  </data>
+  <data name="Fix_Permission_Screen" xml:space="preserve">
+    <value>{0} 想要查看你的屏幕</value>
+  </data>
+  <data name="Fix_Permission_Screen_Note" xml:space="preserve">
+    <value>整个屏幕的画面，包括上面打开的所有内容，都会发送给 {0}。请先关闭不想让它看到的内容。</value>
+  </data>
+  <data name="Fix_Permission_Web" xml:space="preserve">
+    <value>{0} 想要使用网络</value>
+  </data>
+  <data name="Fix_Permission_Web_Note" xml:space="preserve">
+    <value>此搜索内容或网址会发送到互联网。</value>
+  </data>
+  <data name="Fix_Permission_Command" xml:space="preserve">
+    <value>{0} 想要运行一条命令</value>
+  </data>
+  <data name="Fix_Permission_Command_Note" xml:space="preserve">
+    <value>它会以你的权限在你的电脑上运行，没有沙盒隔离。</value>
+  </data>
+  <data name="Fix_Permission_File" xml:space="preserve">
+    <value>{0} 想要更改一个文件</value>
+  </data>
+  <data name="Fix_Permission_File_Note" xml:space="preserve">
+    <value>该文件不在智能体自己的文件夹内。</value>
+  </data>
+  <data name="Fix_Permission_Tool" xml:space="preserve">
+    <value>{0} 想要使用其他工具</value>
+  </data>
+  <data name="Fix_Permission_Once" xml:space="preserve">
+    <value>允许一次</value>
+  </data>
+  <data name="Fix_Permission_Conversation" xml:space="preserve">
+    <value>在此对话中允许</value>
+  </data>
+  <data name="Fix_Permission_Deny" xml:space="preserve">
+    <value>不允许</value>
+  </data>
+  <data name="Fix_Permission_Allowed" xml:space="preserve">
+    <value>你已允许：{0}</value>
+  </data>
+  <data name="Fix_Permission_Refused" xml:space="preserve">
+    <value>你未允许：{0}</value>
+  </data>
+  <data name="Fix_Permission_Name_Game" xml:space="preserve">
+    <value>玩游戏</value>
+  </data>
+  <data name="Fix_Permission_Name_Screen" xml:space="preserve">
+    <value>查看屏幕</value>
+  </data>
+  <data name="Fix_Permission_Name_Web" xml:space="preserve">
+    <value>使用网络</value>
+  </data>
+  <data name="Fix_Permission_Name_Command" xml:space="preserve">
+    <value>运行命令</value>
+  </data>
+  <data name="Fix_Permission_Name_File" xml:space="preserve">
+    <value>更改文件</value>
+  </data>
+  <data name="Fix_Permission_Name_Tool" xml:space="preserve">
+    <value>使用其他工具</value>
+  </data>
+  <data name="Fix_Feed_Show" xml:space="preserve">
+    <value>智能体做了什么（{0}）</value>
+  </data>
+  <data name="Fix_Feed_Compacted" xml:space="preserve">
+    <value>到目前为止的对话已为智能体压缩成摘要；这里的内容不会丢失</value>
+  </data>
+  <data name="Fix_Feed_Picture" xml:space="preserve">
+    <value>智能体看到的画面</value>
+  </data>
+  <data name="Fix_Queued" xml:space="preserve">
+    <value>{0} 完成后发送</value>
+  </data>
+  <data name="Fix_Queued_Remove" xml:space="preserve">
+    <value>撤回</value>
+  </data>
+  <data name="Fix_Placeholder_Running" xml:space="preserve">
+    <value>想到什么就写下来：{0} 完成后会发送</value>
+  </data>
+  <data name="Fix_Step_GameStart" xml:space="preserve">
+    <value>启动了游戏</value>
+  </data>
+  <data name="Fix_Step_GameLook" xml:space="preserve">
+    <value>查看了游戏</value>
+  </data>
+  <data name="Fix_Step_GameAct" xml:space="preserve">
+    <value>操作了游戏</value>
+  </data>
+  <data name="Fix_Step_GameStop" xml:space="preserve">
+    <value>关闭了游戏</value>
+  </data>
+  <data name="Fix_Step_ScreenLook" xml:space="preserve">
+    <value>请求了屏幕画面</value>
+  </data>
+  <data name="Fix_Step_WebSearch" xml:space="preserve">
+    <value>搜索了网络</value>
+  </data>
+  <data name="Fix_Step_WebFetch" xml:space="preserve">
+    <value>打开了网页</value>
+  </data>
+  <data name="Activity_Event_AgentAsks" xml:space="preserve">
+    <value>智能体请求你的许可</value>
+  </data>
+  <data name="Activity_Detail_AgentAsks" xml:space="preserve">
+    <value>它正在“用 AI 制作”中等待你的回答</value>
+  </data>
+  <data name="Activity_Action_Answer" xml:space="preserve">
+    <value>回答</value>
+  </data>
 </root>

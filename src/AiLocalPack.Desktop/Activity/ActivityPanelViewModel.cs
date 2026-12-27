@@ -399,6 +399,9 @@ public sealed partial class ActivityPanelViewModel : ObservableObject
             case ActivityEventKind.TranslationCrashed:
                 actions.Add(Action(nameof(Strings.Game_Action_FixWithAi), "IconSparkles", true, () => OpenGame(activity.Game, GamePageTab.Generation)));
                 break;
+            case ActivityEventKind.AgentAsks:
+                actions.Add(Action(nameof(Strings.Activity_Action_Answer), "IconMessage", true, () => OpenGame(activity.Game, GamePageTab.Generation)));
+                break;
             case ActivityEventKind.PullRequestFailed:
                 if (PublishedPack(activity) is { } pack)
                 {
@@ -568,7 +571,7 @@ public sealed partial class ActivityPanelViewModel : ObservableObject
             return;
         }
 
-        var generation = activity.Kind is ActivityEventKind.GenerationPaused or ActivityEventKind.GlossaryReview or ActivityEventKind.TranslationCrashed
+        var generation = activity.Kind is ActivityEventKind.GenerationPaused or ActivityEventKind.GlossaryReview or ActivityEventKind.TranslationCrashed or ActivityEventKind.AgentAsks
             || (activity.Kind == ActivityEventKind.PackIncompatible && LaterRevision(activity) is null);
         OpenGame(activity.Game, generation ? GamePageTab.Generation : GamePageTab.Packs);
     }

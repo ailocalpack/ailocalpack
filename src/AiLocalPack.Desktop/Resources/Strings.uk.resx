@@ -5368,4 +5368,118 @@
   <data name="Gen_Start_JobOpen" xml:space="preserve">
     <value>Інший переклад цієї гри ще не завершено. Спочатку завершіть його або видаліть його діалог.</value>
   </data>
+  <data name="Fix_Permission_Game" xml:space="preserve">
+    <value>{0} хоче пограти в гру</value>
+  </data>
+  <data name="Fix_Permission_Game_Note" xml:space="preserve">
+    <value>Агент запустить гру, дивитиметься на її вікно й натискатиме в ньому клавіші та кнопки миші, щоб перевірити переклад. Тим часом не чіпайте мишу й клавіатуру. Потім гра закриється, а її файли повернуться на місце.</value>
+  </data>
+  <data name="Fix_Permission_Screen" xml:space="preserve">
+    <value>{0} хоче подивитися на ваш екран</value>
+  </data>
+  <data name="Fix_Permission_Screen_Note" xml:space="preserve">
+    <value>Знімок усього екрана піде до {0} разом з усім, що на ньому відкрито. Спершу закрийте те, що показувати не треба.</value>
+  </data>
+  <data name="Fix_Permission_Web" xml:space="preserve">
+    <value>{0} хоче вийти в інтернет</value>
+  </data>
+  <data name="Fix_Permission_Web_Note" xml:space="preserve">
+    <value>Цей запит або адреса піде в інтернет.</value>
+  </data>
+  <data name="Fix_Permission_Command" xml:space="preserve">
+    <value>{0} хоче виконати команду</value>
+  </data>
+  <data name="Fix_Permission_Command_Note" xml:space="preserve">
+    <value>Вона виконається на вашому комп’ютері з вашими правами, без пісочниці.</value>
+  </data>
+  <data name="Fix_Permission_File" xml:space="preserve">
+    <value>{0} хоче змінити файл</value>
+  </data>
+  <data name="Fix_Permission_File_Note" xml:space="preserve">
+    <value>Файл лежить поза власною папкою агента.</value>
+  </data>
+  <data name="Fix_Permission_Tool" xml:space="preserve">
+    <value>{0} хоче використати інший інструмент</value>
+  </data>
+  <data name="Fix_Permission_Once" xml:space="preserve">
+    <value>Дозволити один раз</value>
+  </data>
+  <data name="Fix_Permission_Conversation" xml:space="preserve">
+    <value>Дозволити в цій розмові</value>
+  </data>
+  <data name="Fix_Permission_Deny" xml:space="preserve">
+    <value>Не дозволяти</value>
+  </data>
+  <data name="Fix_Permission_Allowed" xml:space="preserve">
+    <value>Ви дозволили: {0}</value>
+  </data>
+  <data name="Fix_Permission_Refused" xml:space="preserve">
+    <value>Ви не дозволили: {0}</value>
+  </data>
+  <data name="Fix_Permission_Name_Game" xml:space="preserve">
+    <value>грати в гру</value>
+  </data>
+  <data name="Fix_Permission_Name_Screen" xml:space="preserve">
+    <value>дивитися на екран</value>
+  </data>
+  <data name="Fix_Permission_Name_Web" xml:space="preserve">
+    <value>вийти в інтернет</value>
+  </data>
+  <data name="Fix_Permission_Name_Command" xml:space="preserve">
+    <value>виконати команду</value>
+  </data>
+  <data name="Fix_Permission_Name_File" xml:space="preserve">
+    <value>змінити файл</value>
+  </data>
+  <data name="Fix_Permission_Name_Tool" xml:space="preserve">
+    <value>використати інший інструмент</value>
+  </data>
+  <data name="Fix_Feed_Show" xml:space="preserve">
+    <value>Що зробив агент ({0})</value>
+  </data>
+  <data name="Fix_Feed_Compacted" xml:space="preserve">
+    <value>Розмову до цього місця стиснуто для агента в короткий зміст; тут нічого не зникло</value>
+  </data>
+  <data name="Fix_Feed_Picture" xml:space="preserve">
+    <value>Що побачив агент</value>
+  </data>
+  <data name="Fix_Queued" xml:space="preserve">
+    <value>Піде, коли {0} закінчить</value>
+  </data>
+  <data name="Fix_Queued_Remove" xml:space="preserve">
+    <value>Повернути</value>
+  </data>
+  <data name="Fix_Placeholder_Running" xml:space="preserve">
+    <value>Пишіть, що помітили: повідомлення піде, коли {0} закінчить</value>
+  </data>
+  <data name="Fix_Step_GameStart" xml:space="preserve">
+    <value>Запустив гру</value>
+  </data>
+  <data name="Fix_Step_GameLook" xml:space="preserve">
+    <value>Подивився на гру</value>
+  </data>
+  <data name="Fix_Step_GameAct" xml:space="preserve">
+    <value>Пограв у гру</value>
+  </data>
+  <data name="Fix_Step_GameStop" xml:space="preserve">
+    <value>Закрив гру</value>
+  </data>
+  <data name="Fix_Step_ScreenLook" xml:space="preserve">
+    <value>Попросив знімок екрана</value>
+  </data>
+  <data name="Fix_Step_WebSearch" xml:space="preserve">
+    <value>Пошукав в інтернеті</value>
+  </data>
+  <data name="Fix_Step_WebFetch" xml:space="preserve">
+    <value>Відкрив вебсторінку</value>
+  </data>
+  <data name="Activity_Event_AgentAsks" xml:space="preserve">
+    <value>Агент просить дозволу</value>
+  </data>
+  <data name="Activity_Detail_AgentAsks" xml:space="preserve">
+    <value>Він чекає на відповідь у «Створити з ШІ»</value>
+  </data>
+  <data name="Activity_Action_Answer" xml:space="preserve">
+    <value>Відповісти</value>
+  </data>
 </root>

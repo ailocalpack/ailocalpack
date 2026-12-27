@@ -125,6 +125,11 @@ public static partial class CodexCommandLine
             Set("model_reasoning_effort", Toml(effort.ToString().ToLowerInvariant()));
         }
 
+        if (request.CompactAt is { } compactAt)
+        {
+            Set("model_auto_compact_token_limit", compactAt.ToString(CultureInfo.InvariantCulture));
+        }
+
         if (request.Model is { } model)
         {
             arguments.AddRange(["--model", model]);

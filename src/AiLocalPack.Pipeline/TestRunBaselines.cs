@@ -27,7 +27,11 @@ public sealed record TestRunBaseline(
     TimeSpan Ran,
     DateTimeOffset Measured,
     int? ExitCode = null,
-    string? Screenshot = null);
+    string? Screenshot = null)
+{
+    /// <summary>It only runs when its store starts it (Steam's DRM, a game that restarts itself through its store, Proton), so every run goes through the store.</summary>
+    public bool ViaStore { get; init; }
+}
 
 /// <summary>
 /// The measured baselines, one file per game in <c>&lt;data&gt;/test-runs/</c> (<c>&lt;game folder&gt;.json</c> and
@@ -89,7 +93,7 @@ public sealed class TestRunBaselines(string folder)
                 TimeSpan.FromMilliseconds(Math.Max(0, json.RanMs)),
                 json.Measured,
                 json.ExitCode,
-                shot);
+                shot) { ViaStore = json.ViaStore };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -133,7 +137,8 @@ public sealed class TestRunBaselines(string folder)
                 (long)baseline.Ran.TotalMilliseconds,
                 baseline.Measured.ToUniversalTime(),
                 baseline.ExitCode,
-                baseline.Screenshot is { } shot ? Path.GetFileName(shot) : null);
+                baseline.Screenshot is { } shot ? Path.GetFileName(shot) : null,
+                baseline.ViaStore);
             AtomicFile.WriteAllBytes(JsonPath(game), JsonSerializer.SerializeToUtf8Bytes(json, BaselineJsonContext.Default.BaselineJson));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -233,7 +238,8 @@ internal sealed record BaselineJson(
     long RanMs,
     DateTimeOffset Measured,
     int? ExitCode = null,
-    string? Screenshot = null);
+    string? Screenshot = null,
+    bool ViaStore = false);
 
 internal sealed record WritesJson(int SchemaVersion, IReadOnlyList<string>? Files);
 

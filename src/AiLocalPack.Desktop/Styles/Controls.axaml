@@ -2166,6 +2166,17 @@
         <Setter Property="BorderBrush" Value="{DynamicResource AppGenSoftBrush}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
+    <Style Selector="Border.fixAsk">
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Background" Value="{DynamicResource AppSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppWarnBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="SelectableTextBlock.code">
+        <Setter Property="FontFamily" Value="Menlo, Consolas, DejaVu Sans Mono, monospace" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
     <Style Selector="Border.fixTile">
         <Setter Property="Padding" Value="10,8" />
         <Setter Property="CornerRadius" Value="10" />

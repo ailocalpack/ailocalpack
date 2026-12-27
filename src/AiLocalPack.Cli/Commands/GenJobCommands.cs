@@ -617,11 +617,11 @@ internal static partial class GenJobCommands
         }
 
         /// <summary>Fixes with AI (task 75) of the game's translation, with the plan's agent.</summary>
-        public FixRunner Fixer(StagePlan plan)
+        public FixRunner Fixer(StagePlan plan, IAgentPermissions? permissions = null)
         {
             var (agent, build) = AgentAndBuild(plan);
             var stage = new BuildStage(Game, agent, Tools, build);
-            return new FixRunner(Game, agent, stage, LocalPacks, TimeProvider.System, stage.TestRunServices);
+            return new FixRunner(Game, agent, stage, LocalPacks, TimeProvider.System, stage.TestRunServices, permissions);
         }
 
         private (PipelineAgent Agent, BuildServices Build) AgentAndBuild(StagePlan plan)

@@ -5236,4 +5236,118 @@
   <data name="Gen_Start_JobOpen" xml:space="preserve">
     <value>Bu oyunun başka bir çevirisi henüz bitmedi. Önce onu bitirin ya da konuşmasını silin.</value>
   </data>
+  <data name="Fix_Permission_Game" xml:space="preserve">
+    <value>{0} oyunu oynamak istiyor</value>
+  </data>
+  <data name="Fix_Permission_Game_Note" xml:space="preserve">
+    <value>Ajan oyunu başlatır, penceresine bakar ve çeviriyi denetlemek için içinde tuşlara ve fare düğmelerine basar. Bu sırada fareye ve klavyeye dokunma. Sonra oyun kapanır ve dosyaları eski hâline getirilir.</value>
+  </data>
+  <data name="Fix_Permission_Screen" xml:space="preserve">
+    <value>{0} ekranına bakmak istiyor</value>
+  </data>
+  <data name="Fix_Permission_Screen_Note" xml:space="preserve">
+    <value>Tüm ekranın görüntüsü, açık olan her şeyle birlikte {0} aracına gider. Görmemesi gerekenleri önce kapat.</value>
+  </data>
+  <data name="Fix_Permission_Web" xml:space="preserve">
+    <value>{0} web'i kullanmak istiyor</value>
+  </data>
+  <data name="Fix_Permission_Web_Note" xml:space="preserve">
+    <value>Bu arama veya adres internete gönderilir.</value>
+  </data>
+  <data name="Fix_Permission_Command" xml:space="preserve">
+    <value>{0} bir komut çalıştırmak istiyor</value>
+  </data>
+  <data name="Fix_Permission_Command_Note" xml:space="preserve">
+    <value>Bilgisayarında senin yetkilerinle, korumalı alan olmadan çalışır.</value>
+  </data>
+  <data name="Fix_Permission_File" xml:space="preserve">
+    <value>{0} bir dosyayı değiştirmek istiyor</value>
+  </data>
+  <data name="Fix_Permission_File_Note" xml:space="preserve">
+    <value>Dosya, ajanın kendi klasörünün dışında.</value>
+  </data>
+  <data name="Fix_Permission_Tool" xml:space="preserve">
+    <value>{0} başka bir araç kullanmak istiyor</value>
+  </data>
+  <data name="Fix_Permission_Once" xml:space="preserve">
+    <value>Bir kez izin ver</value>
+  </data>
+  <data name="Fix_Permission_Conversation" xml:space="preserve">
+    <value>Bu sohbet için izin ver</value>
+  </data>
+  <data name="Fix_Permission_Deny" xml:space="preserve">
+    <value>İzin verme</value>
+  </data>
+  <data name="Fix_Permission_Allowed" xml:space="preserve">
+    <value>İzin verdin: {0}</value>
+  </data>
+  <data name="Fix_Permission_Refused" xml:space="preserve">
+    <value>İzin vermedin: {0}</value>
+  </data>
+  <data name="Fix_Permission_Name_Game" xml:space="preserve">
+    <value>oyunu oynama</value>
+  </data>
+  <data name="Fix_Permission_Name_Screen" xml:space="preserve">
+    <value>ekrana bakma</value>
+  </data>
+  <data name="Fix_Permission_Name_Web" xml:space="preserve">
+    <value>web'i kullanma</value>
+  </data>
+  <data name="Fix_Permission_Name_Command" xml:space="preserve">
+    <value>komut çalıştırma</value>
+  </data>
+  <data name="Fix_Permission_Name_File" xml:space="preserve">
+    <value>dosya değiştirme</value>
+  </data>
+  <data name="Fix_Permission_Name_Tool" xml:space="preserve">
+    <value>başka bir araç kullanma</value>
+  </data>
+  <data name="Fix_Feed_Show" xml:space="preserve">
+    <value>Ajanın yaptıkları ({0})</value>
+  </data>
+  <data name="Fix_Feed_Compacted" xml:space="preserve">
+    <value>Şimdiye kadarki sohbet ajan için özetlendi; burada hiçbir şey kaybolmaz</value>
+  </data>
+  <data name="Fix_Feed_Picture" xml:space="preserve">
+    <value>Ajanın gördüğü</value>
+  </data>
+  <data name="Fix_Queued" xml:space="preserve">
+    <value>{0} bitirince gönderilir</value>
+  </data>
+  <data name="Fix_Queued_Remove" xml:space="preserve">
+    <value>Geri al</value>
+  </data>
+  <data name="Fix_Placeholder_Running" xml:space="preserve">
+    <value>Aklına geleni yaz: {0} bitirince gönderilir</value>
+  </data>
+  <data name="Fix_Step_GameStart" xml:space="preserve">
+    <value>Oyunu başlattı</value>
+  </data>
+  <data name="Fix_Step_GameLook" xml:space="preserve">
+    <value>Oyuna baktı</value>
+  </data>
+  <data name="Fix_Step_GameAct" xml:space="preserve">
+    <value>Oyunu oynadı</value>
+  </data>
+  <data name="Fix_Step_GameStop" xml:space="preserve">
+    <value>Oyunu kapattı</value>
+  </data>
+  <data name="Fix_Step_ScreenLook" xml:space="preserve">
+    <value>Ekran görüntüsü istedi</value>
+  </data>
+  <data name="Fix_Step_WebSearch" xml:space="preserve">
+    <value>Web'de aradı</value>
+  </data>
+  <data name="Fix_Step_WebFetch" xml:space="preserve">
+    <value>Bir web sayfası açtı</value>
+  </data>
+  <data name="Activity_Event_AgentAsks" xml:space="preserve">
+    <value>Ajan izin istiyor</value>
+  </data>
+  <data name="Activity_Detail_AgentAsks" xml:space="preserve">
+    <value>“YZ ile oluştur” sekmesinde yanıtını bekliyor</value>
+  </data>
+  <data name="Activity_Action_Answer" xml:space="preserve">
+    <value>Yanıtla</value>
+  </data>
 </root>
