@@ -303,8 +303,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         QualityOptions = [.. GenerationQualityTexts.All.Select(q => new GenerationQualityOption(q, PickQuality))];
         ReaderOptions = GenerationReaderTexts.Options(_tools, PickReader);
         SyncReaderOptions();
-        Job = jobs.FindOpen(game.Id);
-        SyncResult();
+        SyncConversation();
         SelectDefaultAgent();
         BuildLanguages();
         Steps = BuildSteps();
@@ -316,7 +315,6 @@ public sealed partial class GenerationTabViewModel : ObservableObject
             _fixes.Changed += OnFixChanged;
         }
 
-        SyncFix();
         RefreshRequest();
     }
 
@@ -325,7 +323,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
     /// <summary>The conversation with the agent under the result, or <c>null</c> without a result (or without the fix service).</summary>
     public FixViewModel? Fix { get; private set; }
 
-    public bool ShowFix => ShowResult && Fix is not null;
+    public bool ShowFix => Fix is { } fix && (ShowResult || IsArchived && fix.HasItems);
 
     /// <summary>
     /// The result card folds (no tiles, warnings or footer) once the player played the translation or asked for a fix:
@@ -341,10 +339,13 @@ public sealed partial class GenerationTabViewModel : ObservableObject
     /// The job's story at the top of the conversation: the start request as the player's message, a line per finished
     /// stage; the running stage's card (progress, glossary review, banner), the result and the fixes follow it.
     /// </summary>
-    public IReadOnlyList<GenerationStoryItem> Story => ShowForm ? [] : GenerationStory.Of(Job ?? Result?.Result.Job, Job is null ? Result?.Pack : null, _localizer);
+    public IReadOnlyList<GenerationStoryItem> Story => GenerationStory.Of(_current?.Job, Job is null ? Result?.Pack : null, _localizer);
 
     /// <summary>Everything after the start form is one thread.</summary>
     public bool ShowThread => !ShowForm;
+
+    /// <summary>The slim bar: none over a conversation that can only be read.</summary>
+    public bool ShowBar => ShowRunBar || ShowResultBar;
 
     /// <summary>The slim bar over the thread while the job runs: the steps in small and the overall %.</summary>
     public bool ShowRunBar => Job is not null;
@@ -356,7 +357,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
     public string ResultBarTitle => Result is { } r ? _localizer.Format(nameof(Strings.Gen_Bar_Title), LanguageNames.Native(r.Pack.Manifest.Language)) : string.Empty;
 
     /// <summary>The composer docked at the bottom of the page: the fix composer once a result exists, a disabled one before.</summary>
-    public bool ShowComposer => !ShowForm;
+    public bool ShowComposer => !ShowForm && !IsArchived;
 
     /// <summary>Before the result (or without fixes) the docked composer is a disabled box saying when it opens.</summary>
     public bool ShowComposerStub => ShowComposer && !ShowFix;
@@ -368,25 +369,25 @@ public sealed partial class GenerationTabViewModel : ObservableObject
 
     private void SyncFix()
     {
-        if (_fixes is null || Result is not { } result)
+        if (_fixes is null || _current is not { Job.IsOpen: false } conversation)
         {
             Fix = null;
             return;
         }
 
-        if (Fix is { } current && _fixFor == result.Result.Job.Id)
+        if (_fixByJob.TryGetValue(conversation.Id, out var fix))
         {
-            current.Refresh();
-            result.Fold(IsResultFolded);
-            return;
+            fix.Refresh();
+        }
+        else
+        {
+            fix = new FixViewModel(_game, _fixes, _install, _localPacks, _localizer, _picker, _dialogs, PublishPack, AgentInfo.Of(conversation.Job.Agent).Name, conversation.Id);
+            _fixByJob[conversation.Id] = fix;
         }
 
-        _fixFor = result.Result.Job.Id;
-        Fix = new FixViewModel(_game, _fixes, _install, _localPacks, _localizer, _picker, _dialogs, PublishPack, AgentInfo.Of(result.Result.Job.Agent).Name);
-        result.Fold(IsResultFolded);
+        Fix = fix;
+        Result?.Fold(IsResultFolded);
     }
-
-    private string? _fixFor;
 
     /// <summary>"Publish this one" in the Drafts menu: the result's own publish (task 61).</summary>
     private void PublishPack(LocalPack pack)
@@ -408,6 +409,8 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         {
             Fix?.Refresh();
             Result?.Fold(IsResultFolded);
+            SyncRows(_jobs.Conversations(_game.Id));
+            OnPropertyChanged(nameof(ShowConversations));
             OnPropertyChanged(nameof(Fix));
             OnPropertyChanged(nameof(ShowFix));
             OnPropertyChanged(nameof(IsResultFolded));
@@ -418,12 +421,12 @@ public sealed partial class GenerationTabViewModel : ObservableObject
 
     // ---------- Frame ----------
 
-    /// <summary>The game's open job (the progress card), or <c>null</c> (the start form).</summary>
+    /// <summary>The shown conversation's job while it is open (the progress card), else <c>null</c>.</summary>
     public GenerationJob? Job { get; private set; }
 
-    public bool ShowForm => Job is null && Result is null;
+    public bool ShowForm => _current is null;
 
-    /// <summary>The last job's local pack (task 55, design §6d) while no job is open, else <c>null</c>.</summary>
+    /// <summary>The shown conversation's local pack (task 55, design §6d), else <c>null</c>.</summary>
     public GenerationResultViewModel? Result { get; private set; }
 
     public bool ShowResult => Result is not null;
@@ -730,7 +733,8 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         _estimate?.Space.IsEnough == true,
         _starting,
         NeedsScripts: !IsUpdateMode && Reader == GenerationOptions.AgentReader,
-        AgentWritesScripts: SelectedAgent?.CanWriteScripts != false));
+        AgentWritesScripts: SelectedAgent?.CanWriteScripts != false,
+        JobOpen: ShowForm && _jobs.FindOpen(_game.Id) is not null));
 
     public bool CanStart => StartBlock is null;
 
@@ -738,6 +742,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
     public string StartBlockText => StartBlock switch
     {
         GenerationStartBlock.Starting => _localizer[nameof(Strings.Gen_Start_Starting)],
+        GenerationStartBlock.JobOpen => _localizer[nameof(Strings.Gen_Start_JobOpen)],
         GenerationStartBlock.GameUnavailable => _localizer[nameof(Strings.Gen_Start_GameUnavailable)],
         GenerationStartBlock.AgentNotReady => _localizer.Format(nameof(Strings.Gen_Start_AgentNotReady), SelectedAgent?.Name),
         GenerationStartBlock.Estimating => _localizer[nameof(Strings.Gen_Start_Estimating)],
@@ -1080,10 +1085,8 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         }
 
         _target = language;
-        var hadJob = Job is not null || Result is not null;
-        Job = _jobs.FindOpen(game.Id);
-        SyncResult();
-        SyncFix();
+        var hadJob = !ShowForm;
+        SyncConversation();
         BuildLanguages();
         Steps = BuildSteps();
         SyncReview();
@@ -1092,6 +1095,10 @@ public sealed partial class GenerationTabViewModel : ObservableObject
             // Back to the form (the job was cancelled): the estimate and the agents again.
             Estimate();
             _ = _agents.CheckAllAsync();
+        }
+        else if (folderChanged)
+        {
+            _estimateStale = true;
         }
 
         RaiseAll();
@@ -1106,6 +1113,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         SyncReaderOptions();
         Review?.RefreshTexts();
         Result?.RefreshTexts();
+        SyncRows(_jobs.Conversations(_game.Id));
         foreach (var card in Agents)
         {
             card.RefreshTexts();
@@ -1259,6 +1267,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
     private void Estimate()
     {
         LoadReferences();
+        _estimateStale = false;
         var run = ++_estimateRun;
         _estimate = null;
         _estimateError = null;
@@ -1366,10 +1375,17 @@ public sealed partial class GenerationTabViewModel : ObservableObject
                 GenerationStartProblem.Disk => _localizer.Format(nameof(Strings.Gen_StartError_Disk), result.Detail),
                 _ => _localizer.Format(nameof(Strings.Gen_StartError_Unexpected), result.Detail),
             };
-            Job = result.Job ?? _jobs.FindOpen(_game.Id);
+            if ((result.Job ?? _jobs.FindOpen(_game.Id)) is { } shown)
+            {
+                (_shown, _shownId) = (Shown.Conversation, shown.Id);
+            }
+
+            SyncConversation();
+            SyncReview();
             Steps = BuildSteps();
             RaiseAll();
             FollowDetails();
+            ConversationOpened?.Invoke(this, EventArgs.Empty);
         });
     }
 
@@ -1421,7 +1437,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         {
             _acting = false;
             ActionError = ActionProblem(result);
-            Job = _jobs.FindOpen(_game.Id);
+            SyncConversation();
             Steps = BuildSteps();
             RaiseAll();
             FollowDetails();
@@ -1474,7 +1490,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         {
             _acting = false;
             ActionError = ActionProblem(result);
-            Job = _jobs.FindOpen(_game.Id);
+            SyncConversation();
             Steps = BuildSteps();
             SyncReview();
             RaiseAll();
@@ -1482,26 +1498,16 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         });
     }
 
-    /// <summary>
-    /// Shows the last job's result while no job is open (the same card follows the pack's marks and the installed pack),
-    /// none otherwise. In update mode a result that is the installed base pack itself gives way to the form: the game
-    /// update is what's left to translate (task 56).
-    /// </summary>
+    /// <summary>Shows the result of the shown conversation (the same card follows the pack's marks and the installed pack), none while its job is open.</summary>
     private void SyncResult()
     {
-        if (Job is not null || _jobs.ResultOf(_game.Id) is not { } result)
+        if (_current?.Result is not { } result)
         {
             Result = null;
             return;
         }
 
         var installed = _localPacks.IsInstalled(result.Pack);
-        if (installed && _update is { } update && result.Pack.Manifest.Id == update.PackId && result.Pack.Manifest.Revision == update.Revision)
-        {
-            Result = null;
-            return;
-        }
-
         if (Result is { } current && current.Result.Job.Id == result.Job.Id)
         {
             current.Update(result, installed, _install.IsBusy);
@@ -1512,7 +1518,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
             pack => _install.InstallLocalAsync(_game, pack, play: true),
             AskDiscard,
             _showInPacks,
-            () => _ = NewTranslationAsync(),
+            ShowNew,
             NotNow,
             Confirm), _publish(result.Pack));
     }
@@ -1555,6 +1561,12 @@ public sealed partial class GenerationTabViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(pack);
         ActionError = string.Empty;
+        Pin(pack.Report.Job);
+        if (_fixes is not null)
+        {
+            await _fixes.StopAsync(_game.Id, pack.Report.Job);
+        }
+
         var result = await _jobs.DeleteLocalPackAsync(pack);
         _ui.Post(() =>
         {
@@ -1564,24 +1576,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
                 _toasts.Show(new ToastViewModel(ToastTone.Ok, _localizer[nameof(Strings.Gen_Result_Toast_Discarded)], []));
             }
 
-            Update(_game, _target);
-        });
-    }
-
-    /// <summary><c>New translation</c>: the pack stays in Packs → Mine, the job's files go, the start form comes back.</summary>
-    public async Task NewTranslationAsync()
-    {
-        ActionError = string.Empty;
-        var result = await _jobs.CloseResultAsync(_game.Id);
-        _ui.Post(() =>
-        {
-            ActionError = ResultProblem(result);
-            if (result.Succeeded)
-            {
-                _toasts.Show(new ToastViewModel(ToastTone.Ok, _localizer[nameof(Strings.Gen_Result_Toast_Closed)], []));
-            }
-
-            Update(_game, _target);
+            Update(_game, _target, _update);
         });
     }
 
@@ -1676,6 +1671,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         _acting = true;
         ActionError = string.Empty;
         RaiseControls();
+        Pin(Job?.Id);
         var result = await _jobs.CancelAsync(_game.Id, deleteFolder: true);
         _ui.Post(() =>
         {
@@ -1686,7 +1682,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
                 _toasts.Show(new ToastViewModel(ToastTone.Ok, _localizer[nameof(Strings.Gen_Toast_Deleted)], []));
             }
 
-            Update(_game, _target);
+            Update(_game, _target, _update);
         });
     }
 
@@ -1932,7 +1928,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
 
     private IReadOnlyList<GenerationStepViewModel> BuildSteps()
     {
-        var job = Job ?? Result?.Result.Job;
+        var job = _current?.Job;
         var states = GenerationSteps.Of(job, Quality);
         return [.. GenerationSteps.For(job?.Options.Quality ?? Quality).Select((stage, i) => new GenerationStepViewModel(stage, GenerationTexts.StepName(stage, _localizer), states[i], i == states.Count - 1))];
     }

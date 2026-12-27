@@ -29,6 +29,7 @@ public sealed partial class GamePageView : UserControl
             if (e.Property == ScrollViewer.OffsetProperty)
             {
                 UpdateStuck();
+                UpdateConversations();
             }
         };
         TabBar.PropertyChanged += (_, e) =>
@@ -36,6 +37,21 @@ public sealed partial class GamePageView : UserControl
             if (e.Property == BoundsProperty)
             {
                 UpdateStuck();
+                UpdateConversations();
+            }
+        };
+        StickyBar.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == BoundsProperty)
+            {
+                UpdateConversations();
+            }
+        };
+        ConversationsDock.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == BoundsProperty || e.Property == IsVisibleProperty)
+            {
+                UpdateConversations();
             }
         };
         ComposerDock.PropertyChanged += (_, e) =>
@@ -61,12 +77,14 @@ public sealed partial class GamePageView : UserControl
         if (_page is not null)
         {
             _page.PropertyChanged -= OnPageChanged;
+            _page.Generation.ConversationOpened -= OnConversationOpened;
         }
 
         _page = DataContext as GamePageViewModel;
         if (_page is not null)
         {
             _page.PropertyChanged += OnPageChanged;
+            _page.Generation.ConversationOpened += OnConversationOpened;
             FollowConversation();
         }
     }
@@ -120,6 +138,40 @@ public sealed partial class GamePageView : UserControl
             UpdateLatest();
             Dispatcher.UIThread.Post(() => Scroller.ScrollToEnd(), DispatcherPriority.Background);
         }
+    }
+
+    /// <summary>
+    /// Another conversation was picked: one with messages opens at its newest; the form and a job without messages open at
+    /// their top, under the tab bar.
+    /// </summary>
+    private void OnConversationOpened(object? sender, EventArgs e)
+    {
+        if (_page is { IsGenerationTab: true, Generation.ShowFix: true, Generation.Fix.HasItems: true })
+        {
+            FollowConversation();
+            return;
+        }
+
+        _following = false;
+        if (Scroller.Offset.Y > TabBar.Bounds.Top)
+        {
+            Scroller.Offset = new Vector(0, TabBar.Bounds.Top);
+        }
+
+        UpdateLatest();
+    }
+
+    /// <summary>
+    /// The conversation list stands left of the thread for the page's whole height under the tab bar: under the one in the
+    /// flow while that is in view, then under the sticky one. The thread and the composer make room for it.
+    /// </summary>
+    private void UpdateConversations()
+    {
+        var top = Math.Max(TabBar.Bounds.Bottom - Scroller.Offset.Y, StickyBar.Bounds.Height);
+        ConversationsLayer.Margin = new Thickness(0, Math.Max(0, top), 0, 0);
+        var room = new Thickness(ConversationsDock.IsVisible ? ConversationsDock.Width : 0, 0, 0, 0);
+        GenerationPanel.Margin = room;
+        ComposerLayer.Margin = room;
     }
 
     /// <summary>The page leaves room for the docked composer under the thread; <c>Latest</c> sits just above it.</summary>

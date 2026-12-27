@@ -16,6 +16,9 @@ public enum GenerationStartBlock
     /// <summary>The press is being handled (the job folder is being created).</summary>
     Starting,
 
+    /// <summary>Another conversation of the game isn't finished: one open job per game.</summary>
+    JobOpen,
+
     /// <summary>The game's folder is unreachable (drive unplugged, folder moved).</summary>
     GameUnavailable,
 
@@ -46,12 +49,13 @@ public sealed record GenerationStartInputs(
     bool EnoughDisk,
     bool Starting = false,
     bool NeedsScripts = false,
-    bool AgentWritesScripts = true);
+    bool AgentWritesScripts = true,
+    bool JobOpen = false);
 
 /// <summary>
 /// The start form's rule (design §6a): <c>Start generation</c> is on only when the agent is ready, the estimate is done,
-/// and there is room for the job's files; otherwise the first reason in this order is shown: starting, game
-/// unavailable, agent, estimating, estimate failed, disk.
+/// and there is room for the job's files; otherwise the first reason in this order is shown: starting, another
+/// job open, game unavailable, agent, estimating, estimate failed, disk.
 /// </summary>
 public static class GenerationStartRules
 {
@@ -62,6 +66,11 @@ public static class GenerationStartRules
         if (inputs.Starting)
         {
             return GenerationStartBlock.Starting;
+        }
+
+        if (inputs.JobOpen)
+        {
+            return GenerationStartBlock.JobOpen;
         }
 
         if (!inputs.GameAvailable)

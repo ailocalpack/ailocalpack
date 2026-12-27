@@ -2999,7 +2999,7 @@
     <value>Новий переклад</value>
   </data>
   <data name="Gen_Result_NewTranslationTip" xml:space="preserve">
-    <value>Переклад залишиться в «Текст → Мої»; файли завдання буде видалено, і відкриється форма.</value>
+    <value>Відкриє форму для ще одного перекладу; цей діалог залишиться у списку.</value>
   </data>
   <data name="Gen_Result_CopyNote" xml:space="preserve">
     <value>Під час встановлення оригінальні файли зберігаються в резервній копії; переклад можна будь-коли видалити.</value>
@@ -3021,9 +3021,6 @@
   </data>
   <data name="Gen_Result_Toast_Discarded" xml:space="preserve">
     <value>Переклад і файли його завдання видалено.</value>
-  </data>
-  <data name="Gen_Result_Toast_Closed" xml:space="preserve">
-    <value>Переклад залишився в «Текст → Мої»; файли завдання видалено.</value>
   </data>
   <data name="Gen_Result_Discard_Title" xml:space="preserve">
     <value>Відкинути переклад?</value>
@@ -4862,7 +4859,7 @@
     <value>Збирання й тест · тестовий запуск пройдено</value>
   </data>
   <data name="Gen_Story_FormHint" xml:space="preserve">
-    <value>Після запуску робота, ваші прохання й усі чернетки залишаться тут однією розмовою.</value>
+    <value>Після запуску робота, ваші прохання й усі чернетки залишаться тут одним діалогом.</value>
   </data>
   <data name="Gen_Bar_Title" xml:space="preserve">
     <value>Ваш переклад · {0}</value>
@@ -5328,5 +5325,47 @@
   </data>
   <data name="Llm_Dialog_Models_Many" xml:space="preserve">
     <value>{0} моделей на сервері</value>
+  </data>
+  <data name="Gen_Chats_Title" xml:space="preserve">
+    <value>Діалоги</value>
+  </data>
+  <data name="Gen_Chats_Week" xml:space="preserve">
+    <value>Попередні 7 днів</value>
+  </data>
+  <data name="Gen_Chats_Earlier" xml:space="preserve">
+    <value>Раніше</value>
+  </data>
+  <data name="Gen_Chats_Cancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
+  <data name="Gen_Chats_CancelledText" xml:space="preserve">
+    <value>Цей переклад скасували до завершення. Діалог збережено для читання; щоб спробувати ще раз, почніть новий переклад.</value>
+  </data>
+  <data name="Gen_Chats_Gone" xml:space="preserve">
+    <value>Перекладу більше немає</value>
+  </data>
+  <data name="Gen_Chats_GoneText" xml:space="preserve">
+    <value>Перекладу з цього діалогу більше немає: його замінила нова ревізія або його видалили. Діалог збережено для читання.</value>
+  </data>
+  <data name="Gen_Chats_Tip" xml:space="preserve">
+    <value>Розпочато {0}, остання зміна {1}</value>
+  </data>
+  <data name="Gen_Chats_Delete" xml:space="preserve">
+    <value>Видалити діалог</value>
+  </data>
+  <data name="Gen_Chats_Delete_Title" xml:space="preserve">
+    <value>Видалити цей діалог?</value>
+  </data>
+  <data name="Gen_Chats_Delete_Text" xml:space="preserve">
+    <value>{0}, {1}. Повідомлення, чернетки й файли завдання буде видалено з диска, звільниться {2}. Переклад залишиться в «Текст → Мої». Скасувати це не можна.</value>
+  </data>
+  <data name="Gen_Chats_Delete_TextOpen" xml:space="preserve">
+    <value>{0}, {1}. Переклад не завершено: його поступ буде втрачено, а файли завдання видалено з диска, звільниться {2}. Скасувати це не можна.</value>
+  </data>
+  <data name="Gen_Chats_Toast_Deleted" xml:space="preserve">
+    <value>Діалог видалено.</value>
+  </data>
+  <data name="Gen_Start_JobOpen" xml:space="preserve">
+    <value>Інший переклад цієї гри ще не завершено. Спочатку завершіть його або видаліть його діалог.</value>
   </data>
 </root>

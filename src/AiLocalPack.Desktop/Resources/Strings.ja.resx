@@ -2807,7 +2807,7 @@
     <value>新しい翻訳</value>
   </data>
   <data name="Gen_Result_NewTranslationTip" xml:space="preserve">
-    <value>翻訳は「テキスト → 自分の翻訳」に残ります。ジョブのファイルは削除され、フォームが開きます。</value>
+    <value>別の翻訳のフォームを開きます。この会話は一覧に残ります。</value>
   </data>
   <data name="Gen_Result_CopyNote" xml:space="preserve">
     <value>インストール時に元のファイルをバックアップします。いつでもアンインストールできます。</value>
@@ -2829,9 +2829,6 @@
   </data>
   <data name="Gen_Result_Toast_Discarded" xml:space="preserve">
     <value>翻訳とそのジョブのファイルを削除しました。</value>
-  </data>
-  <data name="Gen_Result_Toast_Closed" xml:space="preserve">
-    <value>翻訳は「テキスト → 自分の翻訳」に残ります。ジョブのファイルは削除しました。</value>
   </data>
   <data name="Gen_Result_Discard_Title" xml:space="preserve">
     <value>翻訳を破棄しますか？</value>
@@ -5064,5 +5061,47 @@
   </data>
   <data name="Llm_Dialog_Models_Other" xml:space="preserve">
     <value>サーバー上のモデル：{0} 件</value>
+  </data>
+  <data name="Gen_Chats_Title" xml:space="preserve">
+    <value>会話</value>
+  </data>
+  <data name="Gen_Chats_Week" xml:space="preserve">
+    <value>過去 7 日間</value>
+  </data>
+  <data name="Gen_Chats_Earlier" xml:space="preserve">
+    <value>それ以前</value>
+  </data>
+  <data name="Gen_Chats_Cancelled" xml:space="preserve">
+    <value>キャンセル済み</value>
+  </data>
+  <data name="Gen_Chats_CancelledText" xml:space="preserve">
+    <value>この翻訳は完了前にキャンセルされました。会話は閲覧用に残っています。もう一度試すには、新しい翻訳を始めてください。</value>
+  </data>
+  <data name="Gen_Chats_Gone" xml:space="preserve">
+    <value>翻訳はもうありません</value>
+  </data>
+  <data name="Gen_Chats_GoneText" xml:space="preserve">
+    <value>この会話の翻訳はもうありません。新しいリビジョンに置き換えられたか、削除されました。会話は閲覧用に残っています。</value>
+  </data>
+  <data name="Gen_Chats_Tip" xml:space="preserve">
+    <value>開始 {0}、最終更新 {1}</value>
+  </data>
+  <data name="Gen_Chats_Delete" xml:space="preserve">
+    <value>会話を削除</value>
+  </data>
+  <data name="Gen_Chats_Delete_Title" xml:space="preserve">
+    <value>この会話を削除しますか？</value>
+  </data>
+  <data name="Gen_Chats_Delete_Text" xml:space="preserve">
+    <value>{0}、{1}。メッセージ、下書き、ジョブのファイルをディスクから削除し、{2} を解放します。翻訳は「テキスト → 自分の翻訳」に残ります。元に戻せません。</value>
+  </data>
+  <data name="Gen_Chats_Delete_TextOpen" xml:space="preserve">
+    <value>{0}、{1}。翻訳はまだ完了していません。進行状況は失われ、ジョブのファイルをディスクから削除して {2} を解放します。元に戻せません。</value>
+  </data>
+  <data name="Gen_Chats_Toast_Deleted" xml:space="preserve">
+    <value>会話を削除しました。</value>
+  </data>
+  <data name="Gen_Start_JobOpen" xml:space="preserve">
+    <value>このゲームの別の翻訳がまだ完了していません。先に完了させるか、その会話を削除してください。</value>
   </data>
 </root>

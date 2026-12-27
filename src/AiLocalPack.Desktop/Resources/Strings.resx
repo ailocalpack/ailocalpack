@@ -2931,7 +2931,7 @@
     <value>New translation</value>
   </data>
   <data name="Gen_Result_NewTranslationTip" xml:space="preserve">
-    <value>The translation stays in Text → Mine; the job's files are deleted and the form opens.</value>
+    <value>Opens the form for another translation; this conversation stays in the list.</value>
   </data>
   <data name="Gen_Result_CopyNote" xml:space="preserve">
     <value>Installing backs up the original files; you can uninstall any time.</value>
@@ -2953,9 +2953,6 @@
   </data>
   <data name="Gen_Result_Toast_Discarded" xml:space="preserve">
     <value>The translation and its job's files were deleted.</value>
-  </data>
-  <data name="Gen_Result_Toast_Closed" xml:space="preserve">
-    <value>The translation stays in Text → Mine; the job's files were deleted.</value>
   </data>
   <data name="Gen_Result_Discard_Title" xml:space="preserve">
     <value>Discard the translation?</value>
@@ -5238,5 +5235,47 @@
   </data>
   <data name="Llm_Dialog_Models_Other" xml:space="preserve">
     <value>{0} models on the server</value>
+  </data>
+  <data name="Gen_Chats_Title" xml:space="preserve">
+    <value>Conversations</value>
+  </data>
+  <data name="Gen_Chats_Week" xml:space="preserve">
+    <value>Previous 7 days</value>
+  </data>
+  <data name="Gen_Chats_Earlier" xml:space="preserve">
+    <value>Earlier</value>
+  </data>
+  <data name="Gen_Chats_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Gen_Chats_CancelledText" xml:space="preserve">
+    <value>This translation was cancelled before it was finished. The conversation is kept for reading; start a new translation to try again.</value>
+  </data>
+  <data name="Gen_Chats_Gone" xml:space="preserve">
+    <value>No translation any more</value>
+  </data>
+  <data name="Gen_Chats_GoneText" xml:space="preserve">
+    <value>The translation of this conversation is gone: a newer revision replaced it, or it was deleted. The conversation is kept for reading.</value>
+  </data>
+  <data name="Gen_Chats_Tip" xml:space="preserve">
+    <value>Started {0}, last change {1}</value>
+  </data>
+  <data name="Gen_Chats_Delete" xml:space="preserve">
+    <value>Delete conversation</value>
+  </data>
+  <data name="Gen_Chats_Delete_Title" xml:space="preserve">
+    <value>Delete this conversation?</value>
+  </data>
+  <data name="Gen_Chats_Delete_Text" xml:space="preserve">
+    <value>{0}, {1}. The messages, the drafts and the job's files are deleted from the disk, which frees {2}. The translation stays in Text → Mine. This can't be undone.</value>
+  </data>
+  <data name="Gen_Chats_Delete_TextOpen" xml:space="preserve">
+    <value>{0}, {1}. The translation isn't finished: its progress is lost, and the job's files are deleted from the disk, which frees {2}. This can't be undone.</value>
+  </data>
+  <data name="Gen_Chats_Toast_Deleted" xml:space="preserve">
+    <value>Conversation deleted.</value>
+  </data>
+  <data name="Gen_Start_JobOpen" xml:space="preserve">
+    <value>Another translation of this game isn't finished yet. Finish it or delete its conversation first.</value>
   </data>
 </root>

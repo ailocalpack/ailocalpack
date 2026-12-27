@@ -27,12 +27,13 @@ public interface IFixRunnerFactory
 public sealed record FixDraftView(int Number, DateTimeOffset Created, bool IsCurrent, LocalPackReport? Report);
 
 /// <summary>The fix conversation of a game's result, as the Generation tab shows it.</summary>
+/// <param name="Pack">The translation, or <c>null</c> when it is gone (replaced by a later job's revision, deleted): the conversation can only be read.</param>
 /// <param name="Running">The agent turn being made (its ID), or <c>null</c>.</param>
 /// <param name="Steps">The running turn's steps so far.</param>
 /// <param name="Problem">Why the last action didn't happen (busy, disk), in English for the log; the UI words <paramref name="ProblemKind"/>.</param>
 public sealed record FixView(
     GenerationJobEntry Entry,
-    LocalPack Pack,
+    LocalPack? Pack,
     FixState State,
     IReadOnlyList<FixDraftView> Drafts,
     int? Running,
@@ -44,9 +45,9 @@ public sealed record FixView(
 }
 
 /// <summary>
-/// Fixes with AI in the app (task 75, design §6e): sends the player's requests about a game's result (the latest
-/// completed job and its local pack, <see cref="GenerationService.ResultOf"/>) to the job's agent in the background,
-/// one at a time per game, and streams the steps; applies or drops a plan; goes back to an earlier draft. A running fix
+/// Fixes with AI in the app (task 75, design §6e): sends the player's requests about a conversation's result (a
+/// completed job and its local pack; the game's current one, <see cref="GenerationService.ResultOf(GameId)"/>, when no job is named)
+/// to the job's agent in the background, one at a time per game, and streams the steps; applies or drops a plan; goes back to an earlier draft. A running fix
 /// is an Activity task. When the game closes right after it started with the result's pack installed
 /// (<see cref="LocalPacks.Crashed"/>), an Activity decision offers a fix; it is settled once a request is sent. The
 /// attachments of a crash: the session, the game's log written since it started (<see cref="GameLogs"/>, copied into
@@ -66,7 +67,7 @@ public sealed class FixService : IDisposable
     private readonly ILogger _logger;
     private readonly Lock _lock = new();
     private readonly Dictionary<GameId, Running> _running = [];
-    private readonly Dictionary<GameId, (FixProblem Kind, string Message)> _problems = [];
+    private readonly Dictionary<(GameId Game, string Job), (FixProblem Kind, string Message)> _problems = [];
     private readonly HashSet<string> _recovered = [];
     private readonly CancellationTokenSource _quit = new();
 
@@ -96,22 +97,26 @@ public sealed class FixService : IDisposable
     /// <summary>A game's fix conversation changed (a turn, a step, a draft); raised on any thread.</summary>
     public event EventHandler<GameId>? Changed;
 
-    /// <summary>The game's fix conversation, or <c>null</c> without a result. Reads the disk.</summary>
-    public FixView? Of(GameId game)
+    /// <summary>
+    /// The fix conversation of <paramref name="job"/> (the game's current result when <c>null</c>), or <c>null</c> when
+    /// there is none. Reads the disk.
+    /// </summary>
+    public FixView? Of(GameId game, string? job = null)
     {
         ArgumentNullException.ThrowIfNull(game);
-        if (_jobs.ResultOf(game) is not { } result)
+        job ??= _jobs.ResultOf(game)?.Job.Id;
+        if (job is null || _jobs.Conversations(game).FirstOrDefault(c => c.Id == job && !c.Job.IsOpen) is not { } conversation)
         {
             return null;
         }
 
-        var entry = new GenerationJobEntry(result.Folder, result.Job);
+        var entry = new GenerationJobEntry(conversation.Folder, conversation.Job);
         Running? running;
         (FixProblem Kind, string Message)? problem;
         lock (_lock)
         {
-            running = _running.GetValueOrDefault(game);
-            problem = _problems.TryGetValue(game, out var p) ? p : null;
+            running = _running.GetValueOrDefault(game) is { } r && r.Job == job ? r : null;
+            problem = _problems.TryGetValue((game, job), out var p) ? p : null;
         }
 
         if (running is null)
@@ -121,14 +126,14 @@ public sealed class FixService : IDisposable
 
         var fix = new FixFiles(entry.Folder);
         var state = fix.Read();
-        var pack = _localPacks.FindByJob(game, result.Job.Id) ?? result.Pack;
-        var current = pack.Report.DraftNumber;
-        var drafts = state.Drafts.Select(d => d.Number).Append(current).Distinct().Order()
+        var pack = conversation.Job.Status == GenerationJobStatus.Completed ? _localPacks.FindByJob(game, job) ?? conversation.Pack : null;
+        int? current = pack?.Report.DraftNumber;
+        var drafts = state.Drafts.Select(d => d.Number).Concat(current is { } c1 ? [c1] : []).Distinct().Order()
             .Select(n => new FixDraftView(
                 n,
-                state.Drafts.FirstOrDefault(d => d.Number == n)?.Created ?? pack.Report.Created,
+                state.Drafts.FirstOrDefault(d => d.Number == n)?.Created ?? pack?.Report.Created ?? conversation.Job.Updated,
                 n == current,
-                n == current ? pack.Report : LocalPackStore.SnapshotReportOf(fix.DraftPackFolder(n))))
+                n == current ? pack!.Report : LocalPackStore.SnapshotReportOf(fix.DraftPackFolder(n))))
             .ToList();
         IReadOnlyList<string> steps;
         lock (_lock)
@@ -148,33 +153,42 @@ public sealed class FixService : IDisposable
         }
     }
 
+    /// <summary>The conversation whose fix runs for the game here, if any.</summary>
+    public string? RunningJob(GameId game)
+    {
+        lock (_lock)
+        {
+            return _running.GetValueOrDefault(game)?.Job;
+        }
+    }
+
     /// <summary>
     /// "Not a crash, I closed it" on the current draft's crash line: the session counts as tried (so the draft can be
     /// published) and the Activity decision is settled.
     /// </summary>
-    public void DismissCrash(GameId game)
+    public void DismissCrash(GameId game, string? job = null)
     {
-        if (Of(game) is not { Pack.Report.Crash: not null } view)
+        if (Of(game, job) is not { Pack: { Report.Crash: not null } pack })
         {
             return;
         }
 
-        _localPacks.DismissCrash(view.Pack);
+        _localPacks.DismissCrash(pack);
         _activity.ResolveGame(game, e => e.Kind == ActivityEventKind.TranslationCrashed);
         Changed?.Invoke(this, game);
     }
 
     /// <summary>The attachments a crash brings: the session, the game's log since it started (when found) and the draft's changes.</summary>
-    public IReadOnlyList<FixAttachment> CrashAttachments(Game game)
+    public IReadOnlyList<FixAttachment> CrashAttachments(Game game, string? job = null)
     {
         ArgumentNullException.ThrowIfNull(game);
-        if (Of(game.Id) is not { } view)
+        if (Of(game.Id, job) is not { } view)
         {
             return [];
         }
 
         var list = new List<FixAttachment>();
-        if (view.Pack.Report.Crash is { } crash)
+        if (view.Pack?.Report.Crash is { } crash)
         {
             list.Add(FixAttachment.Session(crash.Lasted, crash.ExitCode));
             var engine = EngineKind.TryParse(game.Engine, out var kind) ? kind.Engine : GameEngine.Unknown;
@@ -196,9 +210,9 @@ public sealed class FixService : IDisposable
     }
 
     /// <summary>Copies a screenshot the player picked into the job's attachments; <c>null</c> when it can't be read.</summary>
-    public FixAttachment? AddScreenshot(GameId game, string path)
+    public FixAttachment? AddScreenshot(GameId game, string path, string? job = null)
     {
-        if (Of(game) is not { } view)
+        if (Of(game, job) is not { } view)
         {
             return null;
         }
@@ -215,9 +229,9 @@ public sealed class FixService : IDisposable
     }
 
     /// <summary>Writes an image pasted from the clipboard (PNG) into the job's attachments; <c>null</c> when it can't be written.</summary>
-    public FixAttachment? AddScreenshot(GameId game, string name, ReadOnlyMemory<byte> image)
+    public FixAttachment? AddScreenshot(GameId game, string name, ReadOnlyMemory<byte> image, string? job = null)
     {
-        if (Of(game) is not { } view)
+        if (Of(game, job) is not { } view)
         {
             return null;
         }
@@ -234,10 +248,10 @@ public sealed class FixService : IDisposable
     }
 
     /// <summary>The game's log written since the last session started, kept for the request; <c>null</c> when none is found.</summary>
-    public FixAttachment? AddGameLog(Game game, DateTimeOffset since)
+    public FixAttachment? AddGameLog(Game game, DateTimeOffset since, string? job = null)
     {
         ArgumentNullException.ThrowIfNull(game);
-        if (Of(game.Id) is not { } view)
+        if (Of(game.Id, job) is not { } view)
         {
             return null;
         }
@@ -260,24 +274,24 @@ public sealed class FixService : IDisposable
     }
 
     /// <summary>Sends a request; returns once the agent's turn is made (or it failed). Never throws.</summary>
-    public Task<bool> SendAsync(Game game, string text, IReadOnlyList<FixAttachment> attachments)
+    public Task<bool> SendAsync(Game game, string text, IReadOnlyList<FixAttachment> attachments, string? job = null)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return RunAsync(game, "send", (runner, entry, progress, token) => runner.SendAsync(entry, new FixRequest(text, attachments), progress, token), resolveCrash: true);
+        return RunAsync(game, job, "send", (runner, entry, progress, token) => runner.SendAsync(entry, new FixRequest(text, attachments), progress, token), resolveCrash: true);
     }
 
     /// <summary><c>Apply the plan</c>: builds the next draft from the plan's changes. Never throws.</summary>
-    public Task<bool> ApplyPlanAsync(Game game, int turn)
+    public Task<bool> ApplyPlanAsync(Game game, int turn, string? job = null)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return RunAsync(game, "apply", (runner, entry, progress, token) => runner.ApplyPlanAsync(entry, turn, progress, token), resolveCrash: false);
+        return RunAsync(game, job, "apply", (runner, entry, progress, token) => runner.ApplyPlanAsync(entry, turn, progress, token), resolveCrash: false);
     }
 
     /// <summary><c>Change the request</c>: drops the plan. Never throws.</summary>
-    public void DropPlan(Game game, int turn)
+    public void DropPlan(Game game, int turn, string? job = null)
     {
         ArgumentNullException.ThrowIfNull(game);
-        if (IsRunning(game.Id) || _jobs.ResultOf(game.Id) is not { } result)
+        if (IsRunning(game.Id) || _jobs.ResultOf(game.Id, job) is not { } result)
         {
             return;
         }
@@ -285,20 +299,20 @@ public sealed class FixService : IDisposable
         try
         {
             _factory.Create(game, new GenerationJobEntry(result.Folder, result.Job)).DropPlan(new GenerationJobEntry(result.Folder, result.Job), turn);
-            SetProblem(game.Id, null);
+            SetProblem(game.Id, result.Job.Id, null);
         }
         catch (Exception e) when (e is FixException or InvalidOperationException)
         {
-            Fail(game.Id, e);
+            Fail(game.Id, result.Job.Id, e);
         }
 
         Changed?.Invoke(this, game.Id);
     }
 
     /// <summary><c>Go back to it</c>: makes draft <paramref name="number"/> current again. Never throws.</summary>
-    public bool GoBack(GameId game, int number)
+    public bool GoBack(GameId game, int number, string? job = null)
     {
-        if (IsRunning(game) || _jobs.ResultOf(game) is not { } result)
+        if (IsRunning(game) || _jobs.ResultOf(game, job) is not { } result)
         {
             return false;
         }
@@ -306,12 +320,12 @@ public sealed class FixService : IDisposable
         try
         {
             FixRunner.GoBack(new GenerationJobEntry(result.Folder, result.Job), number, _store, _time);
-            SetProblem(game, null);
+            SetProblem(game, result.Job.Id, null);
             _logger.LogInformation("Fix: {Game} went back to draft {Draft}", game, number);
         }
         catch (FixException e)
         {
-            Fail(game, e);
+            Fail(game, result.Job.Id, e);
             Changed?.Invoke(this, game);
             return false;
         }
@@ -330,6 +344,24 @@ public sealed class FixService : IDisposable
         }
     }
 
+    /// <summary>Stops the fix of <paramref name="job"/> when one runs and waits until it ended, so its files can be deleted.</summary>
+    public async Task StopAsync(GameId game, string job)
+    {
+        Running? running;
+        lock (_lock)
+        {
+            running = _running.GetValueOrDefault(game);
+            if (running?.Job != job)
+            {
+                return;
+            }
+
+            running.Cancel.Cancel();
+        }
+
+        await running.Ended.Task.ConfigureAwait(false);
+    }
+
     public void Dispose()
     {
         _localPacks.Crashed -= OnCrashed;
@@ -338,27 +370,38 @@ public sealed class FixService : IDisposable
     }
 
     /// <summary>Runs one fix action in the background; <c>false</c> when it couldn't start (busy, no result, the agent unknown, disk).</summary>
-    private async Task<bool> RunAsync(Game game, string what, Func<IFixRunner, GenerationJobEntry, IProgress<FixProgress>, CancellationToken, Task<FixTurn>> run, bool resolveCrash)
+    private async Task<bool> RunAsync(Game game, string? job, string what, Func<IFixRunner, GenerationJobEntry, IProgress<FixProgress>, CancellationToken, Task<FixTurn>> run, bool resolveCrash)
     {
-        if (_jobs.ResultOf(game.Id) is not { } result)
+        if (_jobs.ResultOf(game.Id, job) is not { } result)
         {
             return false;
         }
 
         var entry = new GenerationJobEntry(result.Folder, result.Job);
         var cancel = CancellationTokenSource.CreateLinkedTokenSource(_quit.Token);
-        var running = new Running(cancel);
+        var running = new Running(result.Job.Id, cancel);
+        bool busy, busyElsewhere;
         lock (_lock)
         {
-            if (!_running.TryAdd(game.Id, running))
+            busy = !_running.TryAdd(game.Id, running);
+            busyElsewhere = busy && _running[game.Id].Job != result.Job.Id;
+            if (!busy)
             {
-                cancel.Dispose();
-                return false;
+                _problems.Remove((game.Id, result.Job.Id));
             }
-
-            _problems.Remove(game.Id);
         }
 
+        if (busy)
+        {
+            cancel.Dispose();
+            if (busyElsewhere)
+            {
+                SetProblem(game.Id, result.Job.Id, (FixProblem.Busy, "Another conversation of the game is being fixed."));
+                Changed?.Invoke(this, game.Id);
+            }
+
+            return false;
+        }
 
         var taskId = $"fix:{result.Job.Id}";
         _activity.SetTask(new ActivityTask(taskId, ActivityTaskKind.Generation, game.Id, game.Name,
@@ -397,7 +440,7 @@ public sealed class FixService : IDisposable
         catch (Exception e) when (e is FixException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(e, "Fix ({What}) of {Game} didn't run", what, game.Id);
-            Fail(game.Id, e);
+            Fail(game.Id, result.Job.Id, e);
             started = started && e is not FixException { Problem: FixProblem.Busy or FixProblem.BadRequest or FixProblem.NoPack };
         }
         finally
@@ -409,6 +452,7 @@ public sealed class FixService : IDisposable
 
             cancel.Dispose();
             _activity.EndTask(taskId);
+            running.Ended.TrySetResult();
             _localPacks.Refresh(game.Id);
             Changed?.Invoke(this, game.Id);
         }
@@ -419,7 +463,7 @@ public sealed class FixService : IDisposable
     private void OnCrashed(object? sender, LocalPack pack)
     {
         var game = pack.Manifest.Game;
-        if (_jobs.ResultOf(game) is not { } result || result.Job.Id != pack.Report.Job || pack.Report.Crash is not { } crash)
+        if (_jobs.ResultOf(game, pack.Report.Job) is not { } result || pack.Report.Crash is not { } crash)
         {
             return;
         }
@@ -451,31 +495,36 @@ public sealed class FixService : IDisposable
         }
     }
 
-    private void Fail(GameId game, Exception e) =>
-        SetProblem(game, (e switch
+    private void Fail(GameId game, string job, Exception e) =>
+        SetProblem(game, job, (e switch
         {
             FixException f => f.Problem,
             InvalidOperationException => FixProblem.Agent,
             _ => FixProblem.Disk,
         }, e.Message));
 
-    private void SetProblem(GameId game, (FixProblem Kind, string Message)? problem)
+    private void SetProblem(GameId game, string job, (FixProblem Kind, string Message)? problem)
     {
         lock (_lock)
         {
             if (problem is { } p)
             {
-                _problems[game] = p;
+                _problems[(game, job)] = p;
             }
             else
             {
-                _problems.Remove(game);
+                _problems.Remove((game, job));
             }
         }
     }
 
-    private sealed class Running(CancellationTokenSource cancel)
+    private sealed class Running(string job, CancellationTokenSource cancel)
     {
+        public string Job { get; } = job;
+
+        /// <summary>Completed once the fix ended and left the job's files.</summary>
+        public TaskCompletionSource Ended { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public CancellationTokenSource Cancel { get; } = cancel;
 
         public int? Turn { get; set; }

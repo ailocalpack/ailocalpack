@@ -222,6 +222,7 @@ public sealed partial class FixViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly Action<LocalPack> _publish;
     private readonly string _agentName;
+    private readonly string _job;
     private FixView? _view;
     private string? _prefilledFor;
 
@@ -232,7 +233,7 @@ public sealed partial class FixViewModel : ObservableObject
     [ObservableProperty]
     private bool _isDraftsOpen;
 
-    public FixViewModel(Game game, FixService fixes, InstallFlow install, LocalPacks localPacks, Localizer localizer, IFilePicker? picker, IDialogService dialogs, Action<LocalPack> publish, string agentName)
+    public FixViewModel(Game game, FixService fixes, InstallFlow install, LocalPacks localPacks, Localizer localizer, IFilePicker? picker, IDialogService dialogs, Action<LocalPack> publish, string agentName, string job)
     {
         _game = game;
         _fixes = fixes;
@@ -243,8 +244,9 @@ public sealed partial class FixViewModel : ObservableObject
         _dialogs = dialogs;
         _publish = publish;
         _agentName = agentName;
+        _job = job;
         SendCommand = new AsyncRelayCommand(SendAsync, () => CanSend);
-        StopCommand = new RelayCommand(() => _fixes.Stop(_game.Id), () => IsRunning);
+        StopCommand = new RelayCommand(() => { if (IsRunning) { _fixes.Stop(_game.Id); } }, () => IsRunning);
         AddScreenshotCommand = new AsyncRelayCommand(AddScreenshotAsync, () => !IsRunning && _picker is not null);
         AddGameLogCommand = new RelayCommand(AddGameLog, () => !IsRunning);
         ToggleDraftsCommand = new RelayCommand(() => IsDraftsOpen = !IsDraftsOpen);
@@ -322,9 +324,12 @@ public sealed partial class FixViewModel : ObservableObject
 
     public bool HasItems => Items.Count > 0;
 
+    /// <summary>The translation can still be changed; without its pack the conversation can only be read.</summary>
+    public bool CanAsk => _view?.Pack is not null;
+
     public bool IsRunning => _view?.IsRunning == true;
 
-    public bool CanSend => !IsRunning && _view is not null && Text.Trim().Length is > 0 and <= FixRules.MaxRequestLength;
+    public bool CanSend => !IsRunning && _view is { Pack: not null } && Text.Trim().Length is > 0 and <= FixRules.MaxRequestLength;
 
     public bool ShowSend => !IsRunning;
 
@@ -355,11 +360,11 @@ public sealed partial class FixViewModel : ObservableObject
     public bool HasProblem => ProblemText.Length > 0;
 
     /// <summary>The installed draft made the game close right after it started (design §6e's red banner).</summary>
-    public bool ShowCrashBanner => _view is { Pack.Report.Crash: not null } view && _localPacks.IsInstalled(view.Pack);
+    public bool ShowCrashBanner => _view?.Pack is { Report.Crash: not null } pack && _localPacks.IsInstalled(pack);
 
     /// <summary>"The game closed 4 s after it started with your translation (Draft 1) installed. Your saves are untouched."</summary>
-    public string CrashBannerText => _view?.Pack.Report.Crash is { } crash
-        ? _localizer.Format(nameof(Strings.Fix_Crash_Banner), Seconds(crash.Lasted.TotalSeconds), _view.Pack.Report.DraftNumber)
+    public string CrashBannerText => _view?.Pack is { Report.Crash: { } crash } pack
+        ? _localizer.Format(nameof(Strings.Fix_Crash_Banner), Seconds(crash.Lasted.TotalSeconds), pack.Report.DraftNumber)
         : string.Empty;
 
     /// <summary>
@@ -384,7 +389,7 @@ public sealed partial class FixViewModel : ObservableObject
     /// <summary>Reads the conversation again (on the UI thread).</summary>
     public void Refresh()
     {
-        _view = _fixes.Of(_game.Id);
+        _view = _fixes.Of(_game.Id, _job);
         Items.Clear();
         if (_view is { } view)
         {
@@ -429,7 +434,7 @@ public sealed partial class FixViewModel : ObservableObject
             }
         }
 
-        _fixes.DismissCrash(_game.Id);
+        _fixes.DismissCrash(_game.Id, _job);
     }
 
     /// <summary>"Not translated" on the test run's screenshot: the request prefilled with that screenshot attached.</summary>
@@ -445,7 +450,7 @@ public sealed partial class FixViewModel : ObservableObject
             Text = _localizer[nameof(Strings.Fix_Chip_NotTranslated_Text)];
         }
 
-        if (screenshot is not null && _fixes.AddScreenshot(_game.Id, screenshot) is { } attachment)
+        if (screenshot is not null && _fixes.AddScreenshot(_game.Id, screenshot, _job) is { } attachment)
         {
             AddChip(attachment);
         }
@@ -454,12 +459,12 @@ public sealed partial class FixViewModel : ObservableObject
     /// <summary>After a crash the player hasn't asked about yet: the request and its attachments, once per crash.</summary>
     private void Prefill(FixView view)
     {
-        if (view.Pack.Report.Crash is not { } crash || view.IsRunning)
+        if (view.Pack is not { Report.Crash: { } crash } pack || view.IsRunning)
         {
             return;
         }
 
-        var key = $"{view.Entry.Job.Id}:{view.Pack.Report.DraftNumber}:{crash.At.ToUnixTimeSeconds()}";
+        var key = $"{view.Entry.Job.Id}:{pack.Report.DraftNumber}:{crash.At.ToUnixTimeSeconds()}";
         if (_prefilledFor == key || view.State.Turns.Any(t => t.At >= crash.At))
         {
             return;
@@ -472,7 +477,7 @@ public sealed partial class FixViewModel : ObservableObject
         }
 
         Attachments.Clear();
-        foreach (var attachment in _fixes.CrashAttachments(_game))
+        foreach (var attachment in _fixes.CrashAttachments(_game, _job))
         {
             AddChip(attachment);
         }
@@ -485,7 +490,7 @@ public sealed partial class FixViewModel : ObservableObject
             return;
         }
 
-        var (name, detail) = ChipTexts(attachment, _view?.Pack.Report.DraftNumber ?? 1);
+        var (name, detail) = ChipTexts(attachment, _view?.Pack?.Report.DraftNumber ?? 1);
         Attachments.Add(Chip(attachment, name, detail, c => Attachments.Remove(c)));
     }
 
@@ -526,7 +531,7 @@ public sealed partial class FixViewModel : ObservableObject
         var chips = Attachments.ToList();
         Text = string.Empty;
         Attachments.Clear();
-        if (!await _fixes.SendAsync(_game, text, attachments))
+        if (!await _fixes.SendAsync(_game, text, attachments, _job))
         {
             // Nothing was sent: the request stays for another try.
             Text = text;
@@ -544,7 +549,7 @@ public sealed partial class FixViewModel : ObservableObject
             return;
         }
 
-        _ = _fixes.SendAsync(_game, choice, [FixAttachment.Changes()]);
+        _ = _fixes.SendAsync(_game, choice, [FixAttachment.Changes()], _job);
     }
 
     private async Task AddScreenshotAsync()
@@ -554,7 +559,7 @@ public sealed partial class FixViewModel : ObservableObject
             return;
         }
 
-        if (_fixes.AddScreenshot(_game.Id, path) is { } attachment)
+        if (_fixes.AddScreenshot(_game.Id, path, _job) is { } attachment)
         {
             AddChip(attachment);
         }
@@ -573,8 +578,8 @@ public sealed partial class FixViewModel : ObservableObject
         }
 
         var attachment = image.Path is { } path
-            ? _fixes.AddScreenshot(_game.Id, path)
-            : _fixes.AddScreenshot(_game.Id, PastedName, image.Png ?? []);
+            ? _fixes.AddScreenshot(_game.Id, path, _job)
+            : _fixes.AddScreenshot(_game.Id, PastedName, image.Png ?? [], _job);
         if (attachment is not null)
         {
             AddChip(attachment);
@@ -591,8 +596,8 @@ public sealed partial class FixViewModel : ObservableObject
 
     private void AddGameLog()
     {
-        var since = _view?.Pack.Report.Crash is { } crash ? crash.At - crash.Lasted : DateTimeOffset.UtcNow.AddHours(-6);
-        if (_fixes.AddGameLog(_game, since) is { } attachment)
+        var since = _view?.Pack?.Report.Crash is { } crash ? crash.At - crash.Lasted : DateTimeOffset.UtcNow.AddHours(-6);
+        if (_fixes.AddGameLog(_game, since, _job) is { } attachment)
         {
             AddChip(attachment);
         }
@@ -654,13 +659,13 @@ public sealed partial class FixViewModel : ObservableObject
 
     /// <summary>The draft that was current at <paramref name="at"/>: the last one built by then.</summary>
     private static int DraftAt(FixView view, DateTimeOffset at) =>
-        view.State.Drafts.Where(d => d.Created <= at).Select(d => d.Number).DefaultIfEmpty(view.State.Drafts.Count == 0 ? view.Pack.Report.DraftNumber : 1).Max();
+        view.State.Drafts.Where(d => d.Created <= at).Select(d => d.Number).DefaultIfEmpty(view.State.Drafts.Count == 0 ? view.Pack?.Report.DraftNumber ?? 1 : 1).Max();
 
     private FixAgentItem Agent(FixView view, FixTurn turn, bool working)
     {
         var who = turn.Model is { Length: > 0 } model ? $"{_agentName} · {model}" : _agentName;
         var steps = turn.Steps.Select(s => new FixStepRow(StepText(s), false)).ToList();
-        var choices = turn == view.State.Turns.LastOrDefault() && !view.IsRunning
+        var choices = view.Pack is not null && turn == view.State.Turns.LastOrDefault() && !view.IsRunning
             ? turn.Choices.Select(c => new FixChoice(c, new RelayCommand(() => SendChoice(c)))).ToList()
             : [];
         var failure = turn.Outcome switch
@@ -683,8 +688,9 @@ public sealed partial class FixViewModel : ObservableObject
             return null;
         }
 
-        var current = view.Pack.Report.DraftNumber == change.Draft;
-        var installed = current && _localPacks.IsInstalled(view.Pack);
+        var pack = view.Pack;
+        var current = pack?.Report.DraftNumber == change.Draft;
+        var installed = current && _localPacks.IsInstalled(pack!);
         var report = view.Drafts.FirstOrDefault(d => d.Number == change.Draft)?.Report;
         var pill = report?.Crash is not null ? nameof(Strings.Fix_Pill_Crashed)
             : installed ? nameof(Strings.Fix_Pill_Installed)
@@ -708,7 +714,6 @@ public sealed partial class FixViewModel : ObservableObject
             _ => nameof(Strings.Fix_TestRun_Skipped),
         }], change.TestRun == TestRunOutcome.Passed, change.TestRun == TestRunOutcome.Crashed));
         var previous = view.Drafts.Where(d => d.Number < change.Draft).Select(d => (int?)d.Number).Max();
-        var pack = view.Pack;
         return new FixChangeCard(
             _localizer.Format(nameof(Strings.Fix_Change_Title), change.Draft),
             _localizer[pill],
@@ -719,9 +724,9 @@ public sealed partial class FixViewModel : ObservableObject
             Samples(change.Samples),
             _localizer.Format(nameof(Strings.Fix_InstallPlay), change.Draft),
             current && !installed && !_install.IsBusy,
-            new AsyncRelayCommand(() => _install.InstallLocalAsync(_game, pack, play: true)),
+            new AsyncRelayCommand(() => pack is null ? Task.CompletedTask : _install.InstallLocalAsync(_game, pack, play: true)),
             current && previous is not null && !view.IsRunning,
-            new RelayCommand(() => _fixes.GoBack(_game.Id, previous ?? 1)));
+            new RelayCommand(() => _fixes.GoBack(_game.Id, previous ?? 1, _job)));
     }
 
     private FixPlanCard? Plan(FixView view, FixTurn turn)
@@ -743,7 +748,7 @@ public sealed partial class FixViewModel : ObservableObject
         }
 
         lines.Add(_localizer[nameof(Strings.Fix_Plan_Applying)]);
-        var waiting = plan.State == FixPlanState.Waiting && !view.IsRunning;
+        var waiting = plan.State == FixPlanState.Waiting && !view.IsRunning && view.Pack is not null;
         var id = turn.Id;
         return new FixPlanCard(
             _localizer.Format(nameof(Strings.Fix_Plan_Title), view.State.NextDraft),
@@ -756,8 +761,8 @@ public sealed partial class FixViewModel : ObservableObject
             waiting,
             lines,
             Samples(plan.Samples),
-            new AsyncRelayCommand(() => _fixes.ApplyPlanAsync(_game, id)),
-            new RelayCommand(() => _fixes.DropPlan(_game, id)));
+            new AsyncRelayCommand(() => _fixes.ApplyPlanAsync(_game, id, _job)),
+            new RelayCommand(() => _fixes.DropPlan(_game, id, _job)));
     }
 
     private List<FixSampleRow> Samples(IReadOnlyList<FixStringChange> samples) =>
@@ -791,7 +796,7 @@ public sealed partial class FixViewModel : ObservableObject
             ? []
             : [.. view.Drafts.Select(d =>
             {
-                var installed = d.IsCurrent && _localPacks.IsInstalled(view.Pack);
+                var installed = d.IsCurrent && _localPacks.IsInstalled(view.Pack!);
                 var (key, bad, ok, isNew) = d.Report?.Crash is not null ? (nameof(Strings.Fix_Pill_Crashed), true, false, false)
                     : installed ? (nameof(Strings.Fix_Pill_Installed), false, true, false)
                     : d.Report?.Tried is not null ? (nameof(Strings.Fix_Pill_Works), false, true, false)
@@ -803,7 +808,7 @@ public sealed partial class FixViewModel : ObservableObject
     private List<FixDraftRow> BuildDrafts(FixView view) =>
         [.. view.Drafts.Select(d =>
         {
-            var installed = d.IsCurrent && _localPacks.IsInstalled(view.Pack);
+            var installed = d.IsCurrent && _localPacks.IsInstalled(view.Pack!);
             var status = d.Report?.Crash is { } crash ? _localizer.Format(nameof(Strings.Fix_Draft_StatusCrashed), Seconds(crash.Lasted.TotalSeconds))
                 : d.Report?.Tried is not null ? _localizer[nameof(Strings.Fix_Draft_StatusTried)]
                 : _localizer[nameof(Strings.Fix_Draft_StatusNotTried)];
@@ -820,9 +825,9 @@ public sealed partial class FixViewModel : ObservableObject
                 bad,
                 ok,
                 d.IsCurrent,
-                !d.IsCurrent && !view.IsRunning,
-                new RelayCommand(() => { IsDraftsOpen = false; _fixes.GoBack(_game.Id, number); }),
+                !d.IsCurrent && !view.IsRunning && pack is not null,
+                new RelayCommand(() => { IsDraftsOpen = false; _fixes.GoBack(_game.Id, number, _job); }),
                 d.IsCurrent && d.Report is { Tried: not null, Crash: null },
-                new RelayCommand(() => { IsDraftsOpen = false; _publish(pack); }));
+                new RelayCommand(() => { IsDraftsOpen = false; if (pack is not null) { _publish(pack); } }));
         })];
 }

@@ -136,6 +136,9 @@ internal sealed class FakeFixRunners(TimeProvider time) : IFixRunnerFactory, IFi
 
     public List<FixRequest> Requests { get; } = [];
 
+    /// <summary>The conversation each request went to.</summary>
+    public List<GenerationJobEntry> Entries { get; } = [];
+
     public bool Hold { get; set; }
 
     /// <summary>The agent's turn for a request (its ID given); <c>null</c> = a plain answer.</summary>
@@ -153,6 +156,7 @@ internal sealed class FakeFixRunners(TimeProvider time) : IFixRunnerFactory, IFi
     public async Task<FixTurn> SendAsync(GenerationJobEntry entry, FixRequest request, IProgress<FixProgress>? progress, CancellationToken cancellationToken)
     {
         Requests.Add(request);
+        Entries.Add(entry);
         var files = new FixFiles(entry.Folder);
         var state = files.Read();
         var player = FixTurn.FromPlayer(state.NextTurnId, time.GetUtcNow(), request.Text, request.Attachments);

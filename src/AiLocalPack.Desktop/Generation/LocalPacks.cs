@@ -86,6 +86,14 @@ public sealed class LocalPacks
         return IsInstalled(_installed.Find(pack.Manifest.Game), pack);
     }
 
+    /// <summary>When the pack was installed into its game, or <c>null</c> while it isn't the installed one.</summary>
+    public DateTimeOffset? InstalledAt(LocalPack pack)
+    {
+        ArgumentNullException.ThrowIfNull(pack);
+        var record = _installed.Find(pack.Manifest.Game);
+        return IsInstalled(record, pack) ? record!.InstalledAt : null;
+    }
+
     /// <summary>
     /// <paramref name="record"/> is <paramref name="pack"/>: the same revision (an update job's pack replaces its local
     /// base, task 56) and installed after it was built (a fix with AI rebuilds the pack as its next draft under the same

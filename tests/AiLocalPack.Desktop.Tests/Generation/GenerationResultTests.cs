@@ -292,7 +292,7 @@ public sealed class GenerationResultTests
     }
 
     [Fact]
-    public async Task New_translation_keeps_the_pack_and_deletes_the_working_copy()
+    public async Task New_translation_keeps_the_pack_and_the_conversation()
     {
         // Arrange
         using var bed = await BedAsync(new FakeClock(Now));
@@ -301,10 +301,10 @@ public sealed class GenerationResultTests
         var folder = bed.Services.GetRequiredService<GenerationService>().ResultOf(InstallBed.Alpha)!.Folder;
 
         // Act
-        await tab.NewTranslationAsync();
+        tab.Result!.NewTranslationCommand.Execute(null);
 
         // Assert
-        (Directory.Exists(pack.Folder), Directory.Exists(folder), tab.ShowForm).Should().Be((true, false, true));
+        (Directory.Exists(pack.Folder), Directory.Exists(folder), tab.ShowForm).Should().Be((true, true, true));
     }
 
     [Fact]

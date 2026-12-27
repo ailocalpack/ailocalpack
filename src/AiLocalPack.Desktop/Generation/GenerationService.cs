@@ -74,8 +74,7 @@ public sealed record GenerationJobDetails(PipelineProgress Progress, IReadOnlyLi
 }
 
 /// <summary>
-/// The last generation's result (task 55): the game's latest completed job whose folder is still there and the local
-/// pack it made. The Generation tab shows it until the player discards it or starts over.
+/// A generation's result (task 55): a completed job whose folder is still there and the local pack it made.
 /// </summary>
 public sealed record GenerationResult(string Folder, GenerationJob Job, LocalPack Pack)
 {
@@ -103,9 +102,10 @@ public interface IGenerationStagesFactory
 /// pipeline's stages, pauses, resumes (a paused, interrupted or failed job; the glossary approved) and cancels it (keeping
 /// or deleting its folder), resumes jobs paused by the limit when it resets (<see cref="StartAutoResume"/>), keeps the
 /// open jobs (read once from disk, then followed through the runs it starts) so the game page, the library and the tab
-/// know a game's job, and tells them on every change. A completed job's local pack is the game's result
-/// (<see cref="ResultOf"/>, task 55) until it is discarded (<see cref="DeleteLocalPackAsync"/>, which also deletes the
-/// job folder) or the player starts over (<see cref="CloseResultAsync"/>). Disposing it (the app quits) stops the runs, which leaves their
+/// know a game's job, and tells them on every change. Every job folder is a conversation of its game
+/// (<see cref="Conversations"/>), kept until the player deletes it (<see cref="DeleteConversationAsync"/>) or its local
+/// pack (<see cref="DeleteLocalPackAsync"/>, which also deletes the job folder). The most recent completed one with a
+/// local pack is the game's result (<see cref="ResultOf(GameId)"/>, task 55). Disposing it (the app quits) stops the runs, which leaves their
 /// jobs interrupted, resumable on the next start.
 /// </summary>
 public sealed class GenerationService : IDisposable
@@ -125,7 +125,10 @@ public sealed class GenerationService : IDisposable
     private readonly Lock _lock = new();
     private readonly Dictionary<GameId, GenerationJobEntry> _open = [];
     private readonly Dictionary<GameId, GenerationRun> _runs = [];
-    private readonly Dictionary<GameId, GenerationResult> _results = [];
+    private readonly Dictionary<GameId, IReadOnlyList<GenerationConversation>> _closed = [];
+
+    /// <summary>Job folders being deleted: no conversations any more, though their files may still be there.</summary>
+    private readonly HashSet<string> _deleting = [];
     private bool _loaded;
     private int _disposed;
     private int _autoResume;
@@ -154,7 +157,7 @@ public sealed class GenerationService : IDisposable
         _time = time;
         _logger = logger;
         _references = references;
-        _localPacks.Changed += (_, game) => RefreshResult(game, raise: true);
+        _localPacks.Changed += (_, game) => RefreshClosed(game, raise: true);
     }
 
     /// <summary>How often <see cref="StartAutoResume"/> looks for jobs whose limit has reset.</summary>
@@ -187,16 +190,37 @@ public sealed class GenerationService : IDisposable
         }
     }
 
-    /// <summary>The game's last generation result (its latest completed job with the local pack it made), if any.</summary>
-    public GenerationResult? ResultOf(GameId game)
+    /// <summary>The game's conversations (its open job and every closed one kept on disk), the most recent first.</summary>
+    public IReadOnlyList<GenerationConversation> Conversations(GameId game)
     {
         ArgumentNullException.ThrowIfNull(game);
         EnsureLoaded();
         lock (_lock)
         {
-            return _results.GetValueOrDefault(game);
+            IEnumerable<GenerationConversation> open = _open.GetValueOrDefault(game) is { } entry ? [GenerationConversation.Open(entry)] : [];
+            return [.. open
+                .Concat((_closed.GetValueOrDefault(game) ?? []).Where(c => c.Id != _open.GetValueOrDefault(game)?.Job.Id))
+                .Where(c => !_deleting.Contains(c.Folder))
+                .OrderByDescending(c => c.LastActivity)
+                .ThenByDescending(c => c.Id, StringComparer.Ordinal)];
         }
     }
+
+    /// <summary>
+    /// The game's current generation result, if any: of its completed conversations with a local pack the one touched
+    /// last (built, fixed or installed), so installing an older one again makes it the game's result.
+    /// </summary>
+    public GenerationResult? ResultOf(GameId game)
+    {
+        var results = Conversations(game).Where(c => c.Result is not null).ToList();
+        return results.Count <= 1
+            ? results.FirstOrDefault()?.Result
+            : results.MaxBy(c => _localPacks.InstalledAt(c.Pack!) is { } installed && installed > c.LastActivity ? installed : c.LastActivity)!.Result;
+    }
+
+    /// <summary>The result of one conversation (<paramref name="jobId"/>), or the game's current one when it is <c>null</c>.</summary>
+    public GenerationResult? ResultOf(GameId game, string? jobId) =>
+        jobId is null ? ResultOf(game) : Conversations(game).FirstOrDefault(c => c.Id == jobId)?.Result;
 
     /// <summary>The game's result for the library and the page (<see cref="GenerationResult.State"/>), if any.</summary>
     public GenerationResultState? ResultStateOf(GameId game) =>
@@ -210,10 +234,18 @@ public sealed class GenerationService : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pack);
         var game = pack.Manifest.Game;
+        var folders = Conversations(game).Where(c => c.Id == pack.Report.Job && !c.Job.IsOpen).Select(c => c.Folder).ToList();
         try
         {
             var deleted = await Task.Run(() =>
             {
+                if (_localPacks.IsInstalled(pack))
+                {
+                    return false;
+                }
+
+                // Before the pack goes and the pages are told: the conversation goes with it.
+                SetDeleting(folders, true);
                 if (!_localPacks.Delete(pack))
                 {
                     return false;
@@ -229,61 +261,55 @@ public sealed class GenerationService : IDisposable
             }).ConfigureAwait(false);
             if (!deleted)
             {
+                SetDeleting(folders, false);
                 return new GenerationActionResult(null, GenerationActionProblem.Installed, "The pack is installed.");
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
             _logger.LogError(e, "Couldn't delete the local pack {Pack} of {Game}", pack.Manifest.Id, game);
-            RefreshResult(game, raise: true);
+            SetDeleting(folders, false);
+            RefreshClosed(game, raise: true);
             return new GenerationActionResult(null, GenerationActionProblem.Disk, e.Message);
         }
 
-        RefreshResult(game, raise: true);
+        SetDeleting(folders, false);
+        RefreshClosed(game, raise: true);
         return new GenerationActionResult(null);
     }
 
     /// <summary>
-    /// "New translation" on the result: the job folder is deleted, the local pack stays in Packs →
-    /// Mine, and the tab shows the start form again. Never throws.
+    /// Deletes a conversation with its files on disk: an open job is stopped and cancelled first. The local pack it made
+    /// stays in Text → Mine. Never throws.
     /// </summary>
-    public async Task<GenerationActionResult> CloseResultAsync(GameId game)
+    public async Task<GenerationActionResult> DeleteConversationAsync(GameId game, string jobId)
     {
         ArgumentNullException.ThrowIfNull(game);
-        if (ResultOf(game) is not { } result)
+        if (Conversations(game).FirstOrDefault(c => c.Id == jobId) is not { } conversation)
         {
-            return new GenerationActionResult(null, GenerationActionProblem.NotFound, "No result.");
+            return new GenerationActionResult(null, GenerationActionProblem.NotFound, "No such conversation.");
         }
 
-        try
-        {
-            await Task.Run(() => _jobFolders.Delete(result.Folder)).ConfigureAwait(false);
-            _logger.LogInformation("Generation job folder {Folder} deleted; the local pack {Pack} stays", result.Folder, result.Pack.Manifest.Id);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            _logger.LogError(e, "Couldn't delete the generation job folder {Folder}", result.Folder);
-            return new GenerationActionResult(result.Job, GenerationActionProblem.Disk, e.Message);
-        }
-
-        RefreshResult(game, raise: true);
-        return new GenerationActionResult(result.Job);
+        return conversation.Job.IsOpen
+            ? await CancelAsync(game, deleteFolder: true).ConfigureAwait(false)
+            : await DeleteClosedAsync(conversation.Folder, conversation.Job).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Deletes a job folder (Settings → Storage, task 66). An open job is cancelled first (refused
-    /// while it runs here: <see cref="GenerationActionProblem.Busy"/>); the folder of the game's result goes as "New
-    /// translation" does (the local pack stays); any other folder (a finished or broken job) is deleted. Never throws.
+    /// while it runs here: <see cref="GenerationActionProblem.Busy"/>); any other folder (a closed or broken job) is
+    /// deleted, its local pack stays. Never throws.
     /// </summary>
     public async Task<GenerationActionResult> DeleteJobFolderAsync(string folder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
         EnsureLoaded();
-        GameId? open, result;
+        GameId? open;
+        GenerationJob? closed;
         lock (_lock)
         {
             open = _open.Values.FirstOrDefault(e => PathNames.Same(e.Folder, folder))?.Job.Game;
-            result = _results.Values.FirstOrDefault(r => PathNames.Same(r.Folder, folder))?.Job.Game;
+            closed = _closed.Values.SelectMany(c => c).FirstOrDefault(c => PathNames.Same(c.Folder, folder))?.Job;
         }
 
         if (open is { } game)
@@ -293,21 +319,47 @@ public sealed class GenerationService : IDisposable
                 : await CancelAsync(game, deleteFolder: true).ConfigureAwait(false);
         }
 
-        if (result is { } done)
-        {
-            return await CloseResultAsync(done).ConfigureAwait(false);
-        }
+        return await DeleteClosedAsync(folder, closed).ConfigureAwait(false);
+    }
 
+    /// <summary>Deletes the folder of a job that isn't open (<paramref name="job"/> <c>null</c>: a broken one).</summary>
+    private async Task<GenerationActionResult> DeleteClosedAsync(string folder, GenerationJob? job)
+    {
+        GenerationActionResult result;
+        SetDeleting([folder], true);
         try
         {
             await Task.Run(() => _jobFolders.Delete(folder)).ConfigureAwait(false);
-            _logger.LogInformation("Generation job folder {Folder} deleted from Settings → Storage", folder);
-            return new GenerationActionResult(null);
+            _logger.LogInformation("Generation job folder {Folder} deleted", folder);
+            result = new GenerationActionResult(job);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
             _logger.LogError(e, "Couldn't delete the generation job folder {Folder}", folder);
-            return new GenerationActionResult(null, GenerationActionProblem.Disk, e.Message);
+            result = new GenerationActionResult(job, GenerationActionProblem.Disk, e.Message);
+        }
+
+        SetDeleting([folder], false);
+        if (job is not null)
+        {
+            RefreshClosed(job.Game, raise: true);
+        }
+
+        return result;
+    }
+
+    private void SetDeleting(IReadOnlyList<string> folders, bool deleting)
+    {
+        lock (_lock)
+        {
+            if (deleting)
+            {
+                _deleting.UnionWith(folders);
+            }
+            else
+            {
+                _deleting.ExceptWith(folders);
+            }
         }
     }
 
@@ -467,6 +519,30 @@ public sealed class GenerationService : IDisposable
             return new GenerationActionResult(null, GenerationActionProblem.NotFound, "No open job.");
         }
 
+        if (!deleteFolder)
+        {
+            return await CancelJobAsync(game, folder).ConfigureAwait(false);
+        }
+
+        // Not a cancelled conversation for the moment until its folder is gone.
+        SetDeleting([folder], true);
+        var cancelled = await CancelJobAsync(game, folder).ConfigureAwait(false);
+        if (!cancelled.Succeeded)
+        {
+            SetDeleting([folder], false);
+            if (cancelled.Job is { } still)
+            {
+                Changed?.Invoke(this, still);
+            }
+
+            return cancelled;
+        }
+
+        return await DeleteClosedAsync(folder, cancelled.Job).ConfigureAwait(false);
+    }
+
+    private async Task<GenerationActionResult> CancelJobAsync(GameId game, string folder)
+    {
         GenerationRun? run;
         lock (_lock)
         {
@@ -481,7 +557,7 @@ public sealed class GenerationService : IDisposable
             if (job.IsOpen)
             {
                 // It ended otherwise meanwhile (failed, the app quitting): cancel what was saved.
-                return await CancelAsync(game, deleteFolder).ConfigureAwait(false);
+                return await CancelJobAsync(game, folder).ConfigureAwait(false);
             }
         }
         else
@@ -506,22 +582,7 @@ public sealed class GenerationService : IDisposable
         }
 
         _logger.LogInformation("Generation job {Job} for {Game} cancelled", job.Id, game);
-        if (!deleteFolder)
-        {
-            return new GenerationActionResult(job);
-        }
-
-        try
-        {
-            await Task.Run(() => _jobFolders.Delete(folder)).ConfigureAwait(false);
-            _logger.LogInformation("Generation job folder {Folder} deleted", folder);
-            return new GenerationActionResult(job);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            _logger.LogError(e, "Couldn't delete the generation job folder {Folder}", folder);
-            return new GenerationActionResult(job, GenerationActionProblem.Disk, e.Message);
-        }
+        return new GenerationActionResult(job);
     }
 
     /// <summary>
@@ -757,6 +818,7 @@ public sealed class GenerationService : IDisposable
             }
         }
 
+        RefreshClosed(job.Game, raise: false);
         Changed?.Invoke(this, job);
     }
 
@@ -830,10 +892,10 @@ public sealed class GenerationService : IDisposable
                 }
             }
 
-            if (job.Status == GenerationJobStatus.Completed)
+            if (!job.IsOpen)
             {
-                // The Build stage saved the local pack: the game's result.
-                RefreshResult(job.Game, raise: false);
+                // Completed (the Build stage saved the local pack: the game's result) or cancelled.
+                RefreshClosed(job.Game, raise: false);
             }
 
             Changed?.Invoke(this, job);
@@ -879,69 +941,58 @@ public sealed class GenerationService : IDisposable
             }
         }
 
-        var results = entries
-            .Where(e => e.Job.Status == GenerationJobStatus.Completed)
+        var closed = entries
+            .Where(e => !e.Job.IsOpen)
             .Select(e => e.Job.Game)
             .Distinct()
-            .Select(game => FindResult(game, entries))
-            .OfType<GenerationResult>()
-            .ToList();
+            .ToDictionary(game => game, game => ReadClosed(game, entries));
         lock (_lock)
         {
-            _results.Clear();
-            foreach (var result in results)
+            _closed.Clear();
+            foreach (var (game, conversations) in closed)
             {
-                _results[result.Job.Game] = result;
+                _closed[game] = conversations;
             }
         }
     }
 
-    /// <summary>Reads the game's result from disk again; tells the pages when it had or has one.</summary>
-    private void RefreshResult(GameId game, bool raise)
+    /// <summary>Reads the game's closed conversations from disk again; tells the pages when it had or has one.</summary>
+    private void RefreshClosed(GameId game, bool raise)
     {
-        GenerationResult? result;
+        IReadOnlyList<GenerationConversation> now;
         try
         {
-            result = FindResult(game, _jobs.Store.List());
+            now = ReadClosed(game, _jobs.Store.List());
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _logger.LogWarning(e, "Couldn't read the generation result of {Game}", game);
+            _logger.LogWarning(e, "Couldn't read the generation conversations of {Game}", game);
             return;
         }
 
-        GenerationResult? before;
+        IReadOnlyList<GenerationConversation>? before;
         lock (_lock)
         {
-            before = _results.GetValueOrDefault(game);
-            if (result is null)
-            {
-                _results.Remove(game);
-            }
-            else
-            {
-                _results[game] = result;
-            }
+            before = _closed.GetValueOrDefault(game);
+            _closed[game] = now;
         }
 
-        if (raise && (result ?? before) is { } any)
+        if (raise && (now.FirstOrDefault() ?? before?.FirstOrDefault()) is { } any)
         {
             Changed?.Invoke(this, any.Job);
         }
     }
 
-    /// <summary>The game's latest completed job with a local pack it made (a job whose pack was deleted doesn't count).</summary>
-    private GenerationResult? FindResult(GameId game, IReadOnlyList<GenerationJobEntry> entries)
+    /// <summary>The game's closed jobs, each with the local pack it made while that one is still there.</summary>
+    private IReadOnlyList<GenerationConversation> ReadClosed(GameId game, IReadOnlyList<GenerationJobEntry> entries)
     {
-        var completed = entries.Where(e => e.Job.Game == game && e.Job.Status == GenerationJobStatus.Completed).OrderByDescending(e => e.Job.Updated).ToList();
-        if (completed.Count == 0)
+        var closed = entries.Where(e => e.Job.Game == game && !e.Job.IsOpen).ToList();
+        if (closed.Count == 0)
         {
-            return null;
+            return [];
         }
 
         var packs = _localPacks.List(game);
-        return completed
-            .Select(e => packs.FirstOrDefault(p => p.Report.Job == e.Job.Id) is { } pack ? new GenerationResult(e.Folder, e.Job, pack) : null)
-            .FirstOrDefault(r => r is not null);
+        return [.. closed.Select(e => GenerationConversation.Closed(e, packs.FirstOrDefault(p => p.Report.Job == e.Job.Id)))];
     }
 }

@@ -16,7 +16,8 @@ public sealed record MinePackActions(
     Action<LocalPack> Install,
     Action Uninstall,
     Action<LocalPack> Delete,
-    Func<LocalPack, PackPublishViewModel> Publish);
+    Func<LocalPack, PackPublishViewModel> Publish,
+    Action<LocalPack> Fix);
 
 /// <summary>
 /// One row of the Packs tab's Mine section (task 55, design §4): the game's generation job (<c>creating 42%</c>, opens
@@ -78,7 +79,7 @@ public sealed partial class MinePackRowViewModel : ObservableObject
         UninstallCommand = new RelayCommand(_actions.Uninstall, () => _installed && !_busy);
         DeleteCommand = new RelayCommand(() => _actions.Delete(Pack!), () => CanDelete);
         PublishCommand = new RelayCommand(() => { }, () => false);
-        FixCommand = new RelayCommand(_actions.OpenGeneration, () => CanFix);
+        FixCommand = new RelayCommand(() => _actions.Fix(Pack!), () => CanFix);
     }
 
     /// <summary>

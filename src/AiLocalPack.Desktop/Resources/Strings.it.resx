@@ -2999,7 +2999,7 @@
     <value>Nuova traduzione</value>
   </data>
   <data name="Gen_Result_NewTranslationTip" xml:space="preserve">
-    <value>La traduzione resta in Testo → Mie; i file del lavoro vengono eliminati e si apre il modulo.</value>
+    <value>Apre il modulo per un'altra traduzione; questa conversazione resta nell'elenco.</value>
   </data>
   <data name="Gen_Result_CopyNote" xml:space="preserve">
     <value>L'installazione fa un backup dei file originali; puoi disinstallare in qualsiasi momento.</value>
@@ -3021,9 +3021,6 @@
   </data>
   <data name="Gen_Result_Toast_Discarded" xml:space="preserve">
     <value>La traduzione e i file del suo lavoro sono stati eliminati.</value>
-  </data>
-  <data name="Gen_Result_Toast_Closed" xml:space="preserve">
-    <value>La traduzione resta in Testo → Mie; i file del lavoro sono stati eliminati.</value>
   </data>
   <data name="Gen_Result_Discard_Title" xml:space="preserve">
     <value>Scartare la traduzione?</value>
@@ -5328,5 +5325,47 @@
   </data>
   <data name="Llm_Dialog_Models_Other" xml:space="preserve">
     <value>{0} modelli sul server</value>
+  </data>
+  <data name="Gen_Chats_Title" xml:space="preserve">
+    <value>Conversazioni</value>
+  </data>
+  <data name="Gen_Chats_Week" xml:space="preserve">
+    <value>Ultimi 7 giorni</value>
+  </data>
+  <data name="Gen_Chats_Earlier" xml:space="preserve">
+    <value>Prima</value>
+  </data>
+  <data name="Gen_Chats_Cancelled" xml:space="preserve">
+    <value>Annullata</value>
+  </data>
+  <data name="Gen_Chats_CancelledText" xml:space="preserve">
+    <value>Questa traduzione è stata annullata prima della fine. La conversazione resta da leggere; avvia una nuova traduzione per riprovare.</value>
+  </data>
+  <data name="Gen_Chats_Gone" xml:space="preserve">
+    <value>Traduzione non più presente</value>
+  </data>
+  <data name="Gen_Chats_GoneText" xml:space="preserve">
+    <value>La traduzione di questa conversazione non c'è più: una revisione più recente l'ha sostituita o è stata eliminata. La conversazione resta da leggere.</value>
+  </data>
+  <data name="Gen_Chats_Tip" xml:space="preserve">
+    <value>Iniziata {0}, ultima modifica {1}</value>
+  </data>
+  <data name="Gen_Chats_Delete" xml:space="preserve">
+    <value>Elimina conversazione</value>
+  </data>
+  <data name="Gen_Chats_Delete_Title" xml:space="preserve">
+    <value>Eliminare questa conversazione?</value>
+  </data>
+  <data name="Gen_Chats_Delete_Text" xml:space="preserve">
+    <value>{0}, {1}. I messaggi, le bozze e i file del lavoro vengono eliminati dal disco, liberando {2}. La traduzione resta in Testo → Mie. L'operazione non si può annullare.</value>
+  </data>
+  <data name="Gen_Chats_Delete_TextOpen" xml:space="preserve">
+    <value>{0}, {1}. La traduzione non è finita: i progressi vanno persi e i file del lavoro vengono eliminati dal disco, liberando {2}. L'operazione non si può annullare.</value>
+  </data>
+  <data name="Gen_Chats_Toast_Deleted" xml:space="preserve">
+    <value>Conversazione eliminata.</value>
+  </data>
+  <data name="Gen_Start_JobOpen" xml:space="preserve">
+    <value>Un'altra traduzione di questo gioco non è ancora finita. Completala o elimina prima la sua conversazione.</value>
   </data>
 </root>

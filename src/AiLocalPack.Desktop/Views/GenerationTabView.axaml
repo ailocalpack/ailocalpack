@@ -501,7 +501,7 @@
         </Border>
 
         <!-- The slim bar over the thread -->
-        <Border x:Name="GenJobBar" Classes="genJobBar" IsVisible="{Binding ShowThread}">
+        <Border x:Name="GenJobBar" Classes="genJobBar" IsVisible="{Binding ShowBar}">
             <Panel>
                 <!-- While the job runs: the steps in small and the overall % -->
                 <DockPanel IsVisible="{Binding ShowRunBar}">
@@ -931,13 +931,23 @@
         <TextBlock x:Name="ResultError" Foreground="{DynamicResource AppWarnBrush}" FontSize="13" TextWrapping="Wrap"
                    Text="{Binding ActionError}" IsVisible="{Binding ShowResultError}" />
 
+        <!-- A conversation whose translation is gone or was cancelled: kept for reading -->
+        <Border x:Name="GenArchived" Classes="genBox" IsVisible="{Binding IsArchived}">
+            <DockPanel>
+                <Viewbox DockPanel.Dock="Left" Classes="icon" Width="16" Height="16" Margin="0,2,10,0" VerticalAlignment="Top">
+                    <Path Classes="icon" Data="{StaticResource IconInfo}" Stroke="{DynamicResource AppMutedBrush}" />
+                </Viewbox>
+                <TextBlock Classes="muted" Text="{Binding ArchivedText}" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+
         <!-- Fix with AI (task 75, design §6e): the conversation with the job's agent, after the result; its composer is docked at the bottom of the page -->
         <ContentControl Content="{Binding}" IsVisible="{Binding ShowFix}">
             <ContentControl.ContentTemplate>
                 <DataTemplate x:DataType="gp:GenerationTabViewModel">
                         <StackPanel x:Name="FixCard" Spacing="14" IsVisible="{Binding ShowFix}">
                             <StackPanel Spacing="14" DataContext="{Binding Fix}" x:DataType="gp:FixViewModel">
-                                <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
+                                <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10" IsVisible="{Binding CanAsk}">
                                     <Border Classes="fixRule" />
                                     <TextBlock x:Name="FixIntro" Grid.Column="1" Classes="fixSystem" FontSize="12" Text="{Binding Intro}" TextWrapping="Wrap" MaxWidth="600" TextAlignment="Center" />
                                     <Border Grid.Column="2" Classes="fixRule" />

@@ -2903,7 +2903,7 @@
     <value>Yeni çeviri</value>
   </data>
   <data name="Gen_Result_NewTranslationTip" xml:space="preserve">
-    <value>Çeviri Metin → Benimkiler bölümünde kalır; işin dosyaları silinir ve form açılır.</value>
+    <value>Başka bir çeviri için formu açar; bu konuşma listede kalır.</value>
   </data>
   <data name="Gen_Result_CopyNote" xml:space="preserve">
     <value>Yükleme orijinal dosyaları yedekler; istediğiniz zaman kaldırabilirsiniz.</value>
@@ -2925,9 +2925,6 @@
   </data>
   <data name="Gen_Result_Toast_Discarded" xml:space="preserve">
     <value>Çeviri ve işinin dosyaları silindi.</value>
-  </data>
-  <data name="Gen_Result_Toast_Closed" xml:space="preserve">
-    <value>Çeviri Metin → Benimkiler bölümünde kalıyor; işin dosyaları silindi.</value>
   </data>
   <data name="Gen_Result_Discard_Title" xml:space="preserve">
     <value>Çeviri silinsin mi?</value>
@@ -5196,5 +5193,47 @@
   </data>
   <data name="Llm_Dialog_Models_Other" xml:space="preserve">
     <value>Sunucuda {0} model</value>
+  </data>
+  <data name="Gen_Chats_Title" xml:space="preserve">
+    <value>Konuşmalar</value>
+  </data>
+  <data name="Gen_Chats_Week" xml:space="preserve">
+    <value>Önceki 7 gün</value>
+  </data>
+  <data name="Gen_Chats_Earlier" xml:space="preserve">
+    <value>Daha önce</value>
+  </data>
+  <data name="Gen_Chats_Cancelled" xml:space="preserve">
+    <value>İptal edildi</value>
+  </data>
+  <data name="Gen_Chats_CancelledText" xml:space="preserve">
+    <value>Bu çeviri bitmeden iptal edildi. Konuşma okunmak üzere saklanır; yeniden denemek için yeni bir çeviri başlatın.</value>
+  </data>
+  <data name="Gen_Chats_Gone" xml:space="preserve">
+    <value>Çeviri artık yok</value>
+  </data>
+  <data name="Gen_Chats_GoneText" xml:space="preserve">
+    <value>Bu konuşmanın çevirisi artık yok: daha yeni bir revizyon onun yerini aldı ya da çeviri silindi. Konuşma okunmak üzere saklanır.</value>
+  </data>
+  <data name="Gen_Chats_Tip" xml:space="preserve">
+    <value>Başlangıç {0}, son değişiklik {1}</value>
+  </data>
+  <data name="Gen_Chats_Delete" xml:space="preserve">
+    <value>Konuşmayı sil</value>
+  </data>
+  <data name="Gen_Chats_Delete_Title" xml:space="preserve">
+    <value>Bu konuşma silinsin mi?</value>
+  </data>
+  <data name="Gen_Chats_Delete_Text" xml:space="preserve">
+    <value>{0}, {1}. Mesajlar, taslaklar ve işin dosyaları diskten silinir; {2} yer açılır. Çeviri Metin → Benimkiler bölümünde kalır. Bu geri alınamaz.</value>
+  </data>
+  <data name="Gen_Chats_Delete_TextOpen" xml:space="preserve">
+    <value>{0}, {1}. Çeviri bitmedi: ilerlemesi kaybolur ve işin dosyaları diskten silinir; {2} yer açılır. Bu geri alınamaz.</value>
+  </data>
+  <data name="Gen_Chats_Toast_Deleted" xml:space="preserve">
+    <value>Konuşma silindi.</value>
+  </data>
+  <data name="Gen_Start_JobOpen" xml:space="preserve">
+    <value>Bu oyunun başka bir çevirisi henüz bitmedi. Önce onu bitirin ya da konuşmasını silin.</value>
   </data>
 </root>

@@ -2807,7 +2807,7 @@
     <value>새 번역</value>
   </data>
   <data name="Gen_Result_NewTranslationTip" xml:space="preserve">
-    <value>번역은 텍스트 → 내 번역에 남습니다. 작업 파일은 삭제되고 양식이 열립니다.</value>
+    <value>다른 번역을 위한 양식을 엽니다. 이 대화는 목록에 남습니다.</value>
   </data>
   <data name="Gen_Result_CopyNote" xml:space="preserve">
     <value>설치할 때 원본 파일을 백업하므로 언제든 제거할 수 있습니다.</value>
@@ -2829,9 +2829,6 @@
   </data>
   <data name="Gen_Result_Toast_Discarded" xml:space="preserve">
     <value>번역과 해당 작업 파일을 삭제했습니다.</value>
-  </data>
-  <data name="Gen_Result_Toast_Closed" xml:space="preserve">
-    <value>번역은 텍스트 → 내 번역에 남습니다. 작업 파일은 삭제했습니다.</value>
   </data>
   <data name="Gen_Result_Discard_Title" xml:space="preserve">
     <value>번역을 폐기할까요?</value>
@@ -5064,5 +5061,47 @@
   </data>
   <data name="Llm_Dialog_Models_Other" xml:space="preserve">
     <value>서버의 모델 {0}개</value>
+  </data>
+  <data name="Gen_Chats_Title" xml:space="preserve">
+    <value>대화</value>
+  </data>
+  <data name="Gen_Chats_Week" xml:space="preserve">
+    <value>지난 7일</value>
+  </data>
+  <data name="Gen_Chats_Earlier" xml:space="preserve">
+    <value>이전</value>
+  </data>
+  <data name="Gen_Chats_Cancelled" xml:space="preserve">
+    <value>취소됨</value>
+  </data>
+  <data name="Gen_Chats_CancelledText" xml:space="preserve">
+    <value>이 번역은 끝나기 전에 취소되었습니다. 대화는 읽을 수 있도록 남아 있습니다. 다시 시도하려면 새 번역을 시작하세요.</value>
+  </data>
+  <data name="Gen_Chats_Gone" xml:space="preserve">
+    <value>번역이 더 이상 없음</value>
+  </data>
+  <data name="Gen_Chats_GoneText" xml:space="preserve">
+    <value>이 대화의 번역이 더 이상 없습니다. 새 리비전으로 바뀌었거나 삭제되었습니다. 대화는 읽을 수 있도록 남아 있습니다.</value>
+  </data>
+  <data name="Gen_Chats_Tip" xml:space="preserve">
+    <value>시작 {0}, 마지막 변경 {1}</value>
+  </data>
+  <data name="Gen_Chats_Delete" xml:space="preserve">
+    <value>대화 삭제</value>
+  </data>
+  <data name="Gen_Chats_Delete_Title" xml:space="preserve">
+    <value>이 대화를 삭제할까요?</value>
+  </data>
+  <data name="Gen_Chats_Delete_Text" xml:space="preserve">
+    <value>{0}, {1}. 메시지, 초안, 작업 파일이 디스크에서 삭제됩니다. 확보되는 공간: {2}. 번역은 텍스트 → 내 번역에 남습니다. 되돌릴 수 없습니다.</value>
+  </data>
+  <data name="Gen_Chats_Delete_TextOpen" xml:space="preserve">
+    <value>{0}, {1}. 번역이 아직 끝나지 않았습니다. 진행 상황이 사라지고 작업 파일이 디스크에서 삭제됩니다. 확보되는 공간: {2}. 되돌릴 수 없습니다.</value>
+  </data>
+  <data name="Gen_Chats_Toast_Deleted" xml:space="preserve">
+    <value>대화를 삭제했습니다.</value>
+  </data>
+  <data name="Gen_Start_JobOpen" xml:space="preserve">
+    <value>이 게임의 다른 번역이 아직 끝나지 않았습니다. 먼저 끝내거나 그 대화를 삭제하세요.</value>
   </data>
 </root>

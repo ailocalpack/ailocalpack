@@ -1776,6 +1776,77 @@
         <Setter Property="Width" Value="14" />
         <Setter Property="Margin" Value="2,0,0,0" />
     </Style>
+    <!-- Create with AI: the conversation list left of the thread -->
+    <Style Selector="Border.chatDock">
+        <Setter Property="Width" Value="248" />
+        <Setter Property="Padding" Value="12,14,8,12" />
+        <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+    </Style>
+    <Style Selector="TextBlock.chatDay">
+        <Setter Property="Margin" Value="10,10,10,4" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource AppMutedBrush}" />
+    </Style>
+    <Style Selector="Button.chatNew, Button.chatItem">
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.chatNew"><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="Button.chatNew.on, Button.chatItem.on">
+        <Setter Property="Background" Value="{DynamicResource AppSurface3Brush}" />
+    </Style>
+    <Style Selector="Button.chatNew:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.chatItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppSurface2Brush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
+    </Style>
+    <Style Selector="Button.chatNew:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.chatItem:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.chatNew.on:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.chatItem.on:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.chatTitle">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.chatTime, TextBlock.chatStatus, TextBlock.chatDetail">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="Foreground" Value="{DynamicResource AppMutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.chatTime"><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.chatStatus.working"><Setter Property="Foreground" Value="{DynamicResource AppGenBrush}" /></Style>
+    <Style Selector="TextBlock.chatStatus.ok"><Setter Property="Foreground" Value="{DynamicResource AppOkBrush}" /></Style>
+    <Style Selector="TextBlock.chatStatus.attention"><Setter Property="Foreground" Value="{DynamicResource AppWarnBrush}" /></Style>
+    <Style Selector="TextBlock.chatStatus.bad"><Setter Property="Foreground" Value="{DynamicResource AppBadBrush}" /></Style>
+    <!-- Delete takes the time's place while the row is hovered or focused -->
+    <Style Selector="Button.chatDelete">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,4,4,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Panel.chatRow:pointerover Button.chatDelete, Panel.chatRow:focus-within Button.chatDelete"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Panel.chatRow:pointerover TextBlock.chatTime, Panel.chatRow:focus-within TextBlock.chatTime"><Setter Property="Opacity" Value="0" /></Style>
+    <Style Selector="Button.chatDelete:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.chatDelete:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AppSurface3Brush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AppBadBrush}" />
+    </Style>
     <Style Selector="Border.genJobBar">
         <Setter Property="Padding" Value="14,10" />
         <Setter Property="CornerRadius" Value="12" />

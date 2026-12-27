@@ -173,7 +173,7 @@ public sealed partial class GamePageViewModel : PageViewModel
 
         Packs = new PacksTabViewModel(
             game, Status, Language, packIndex, manifests, localizer, shell, OpenGeneration, localPacks, jobs,
-            pack => _ = _install.InstallLocalAsync(Game, pack, play: false), AskDeleteLocal, PublishOf, ratings, _logger, requests, _statuses.OfficialOf(game));
+            pack => _ = _install.InstallLocalAsync(Game, pack, play: false), AskDeleteLocal, PublishOf, ratings, _logger, requests, _statuses.OfficialOf(game), FixLocal);
         Packs.InstallRequested += OnInstallRequested;
         Packs.UninstallRequested += OnUninstallRequested;
         Packs.ChecksChanged += OnPackChecksChanged;
@@ -745,9 +745,31 @@ public sealed partial class GamePageViewModel : PageViewModel
         ? new UpdateCandidate(installed.PackId, installed.Revision, InstalledTitle)
         : null;
 
-    /// <summary>"Generate with AI" on the empty Packs tab, "Translate new strings" on the banner: the Generation tab.</summary>
+    /// <summary>
+    /// "Generate with AI" on the empty Packs tab, "Translate new strings" on the banner: the Generation tab on the open
+    /// job when there is one (one per game), else on the start form.
+    /// </summary>
     [RelayCommand]
-    private void OpenGeneration() => SelectedTab = GamePageTab.Generation;
+    private void OpenGeneration()
+    {
+        if (_jobs.FindOpen(Game.Id) is not null)
+        {
+            Generation.ShowOpen();
+        }
+        else
+        {
+            Generation.ShowNew();
+        }
+
+        SelectedTab = GamePageTab.Generation;
+    }
+
+    /// <summary>Mine's <c>Fix with AI</c>: the conversation that made the pack.</summary>
+    private void FixLocal(LocalPack pack)
+    {
+        Generation.Show(pack.Report.Job);
+        SelectedTab = GamePageTab.Generation;
+    }
 
     /// <summary>
     /// Play launches the game (<see cref="GameSessions"/>); Install installs the best compatible pack (the install flow;
@@ -794,17 +816,27 @@ public sealed partial class GamePageViewModel : PageViewModel
 
         if (Action.Kind is GamePrimaryActionKind.ResumeGeneration or GamePrimaryActionKind.RetryStage)
         {
+            Generation.ShowOpen();
             SelectedTab = GamePageTab.Generation;
             _ = Generation.ResumeAsync();
             return;
         }
 
-        SelectedTab = Action.Kind switch
+        switch (Action.Kind)
         {
-            GamePrimaryActionKind.Generate or GamePrimaryActionKind.TranslateNewStrings or GamePrimaryActionKind.ViewProgress
-                or GamePrimaryActionKind.ReviewGlossary or GamePrimaryActionKind.FixWithAi => GamePageTab.Generation,
-            _ => SelectedTab,
-        };
+            case GamePrimaryActionKind.Generate or GamePrimaryActionKind.TranslateNewStrings
+                or GamePrimaryActionKind.ViewProgress or GamePrimaryActionKind.ReviewGlossary:
+                OpenGeneration();
+                break;
+            case GamePrimaryActionKind.FixWithAi:
+                if (_jobs.ResultOf(Game.Id) is { } crashed)
+                {
+                    Generation.Show(crashed.Job.Id);
+                }
+
+                SelectedTab = GamePageTab.Generation;
+                break;
+        }
     }
 
     private async Task PlayAsync()

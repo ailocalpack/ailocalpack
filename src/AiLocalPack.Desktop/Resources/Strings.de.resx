@@ -2903,7 +2903,7 @@
     <value>Neue Übersetzung</value>
   </data>
   <data name="Gen_Result_NewTranslationTip" xml:space="preserve">
-    <value>Die Übersetzung bleibt unter Text → Meine; die Dateien des Auftrags werden gelöscht und das Formular öffnet sich.</value>
+    <value>Öffnet das Formular für eine weitere Übersetzung; dieses Gespräch bleibt in der Liste.</value>
   </data>
   <data name="Gen_Result_CopyNote" xml:space="preserve">
     <value>Beim Installieren werden die Originaldateien gesichert; du kannst jederzeit deinstallieren.</value>
@@ -2925,9 +2925,6 @@
   </data>
   <data name="Gen_Result_Toast_Discarded" xml:space="preserve">
     <value>Die Übersetzung und die Dateien ihres Auftrags wurden gelöscht.</value>
-  </data>
-  <data name="Gen_Result_Toast_Closed" xml:space="preserve">
-    <value>Die Übersetzung bleibt unter Text → Meine; die Dateien des Auftrags wurden gelöscht.</value>
   </data>
   <data name="Gen_Result_Discard_Title" xml:space="preserve">
     <value>Übersetzung verwerfen?</value>
@@ -5196,5 +5193,47 @@
   </data>
   <data name="Llm_Dialog_Models_Other" xml:space="preserve">
     <value>{0} Modelle auf dem Server</value>
+  </data>
+  <data name="Gen_Chats_Title" xml:space="preserve">
+    <value>Gespräche</value>
+  </data>
+  <data name="Gen_Chats_Week" xml:space="preserve">
+    <value>Letzte 7 Tage</value>
+  </data>
+  <data name="Gen_Chats_Earlier" xml:space="preserve">
+    <value>Früher</value>
+  </data>
+  <data name="Gen_Chats_Cancelled" xml:space="preserve">
+    <value>Abgebrochen</value>
+  </data>
+  <data name="Gen_Chats_CancelledText" xml:space="preserve">
+    <value>Diese Übersetzung wurde vor dem Ende abgebrochen. Das Gespräch bleibt zum Nachlesen; starte eine neue Übersetzung, um es noch einmal zu versuchen.</value>
+  </data>
+  <data name="Gen_Chats_Gone" xml:space="preserve">
+    <value>Keine Übersetzung mehr</value>
+  </data>
+  <data name="Gen_Chats_GoneText" xml:space="preserve">
+    <value>Die Übersetzung dieses Gesprächs gibt es nicht mehr: Eine neuere Revision hat sie ersetzt, oder sie wurde gelöscht. Das Gespräch bleibt zum Nachlesen.</value>
+  </data>
+  <data name="Gen_Chats_Tip" xml:space="preserve">
+    <value>Begonnen {0}, letzte Änderung {1}</value>
+  </data>
+  <data name="Gen_Chats_Delete" xml:space="preserve">
+    <value>Gespräch löschen</value>
+  </data>
+  <data name="Gen_Chats_Delete_Title" xml:space="preserve">
+    <value>Dieses Gespräch löschen?</value>
+  </data>
+  <data name="Gen_Chats_Delete_Text" xml:space="preserve">
+    <value>{0}, {1}. Die Nachrichten, die Entwürfe und die Dateien des Auftrags werden vom Datenträger gelöscht; das gibt {2} frei. Die Übersetzung bleibt unter Text → Meine. Das lässt sich nicht rückgängig machen.</value>
+  </data>
+  <data name="Gen_Chats_Delete_TextOpen" xml:space="preserve">
+    <value>{0}, {1}. Die Übersetzung ist nicht fertig: Ihr Fortschritt geht verloren, und die Dateien des Auftrags werden vom Datenträger gelöscht; das gibt {2} frei. Das lässt sich nicht rückgängig machen.</value>
+  </data>
+  <data name="Gen_Chats_Toast_Deleted" xml:space="preserve">
+    <value>Gespräch gelöscht.</value>
+  </data>
+  <data name="Gen_Start_JobOpen" xml:space="preserve">
+    <value>Eine andere Übersetzung dieses Spiels ist noch nicht fertig. Schließe sie zuerst ab oder lösche ihr Gespräch.</value>
   </data>
 </root>

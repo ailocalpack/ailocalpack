@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:gp="using:AiLocalPack.Desktop.ViewModels.GamePage"
+             xmlns:l="using:AiLocalPack.Desktop.Localization"
+             x:Class="AiLocalPack.Desktop.Views.ConversationListView"
+             x:DataType="gp:GenerationTabViewModel">
+    <!-- The conversations of one game: New translation (the start form), then the conversations by day, the most recent
+         first. A row says what tells them apart: language, time or date, state, the last request. -->
+    <DockPanel>
+        <Button x:Name="NewConversation" DockPanel.Dock="Top" Classes="chatNew" Classes.on="{Binding IsNewSelected}" Margin="0,0,0,6"
+                Command="{Binding ShowNewCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Viewbox Classes="icon" Width="16" Height="16">
+                    <Path Classes="icon" Data="{StaticResource IconPlus}" Stroke="{Binding $self.(TextElement.Foreground)}" />
+                </Viewbox>
+                <TextBlock Text="{l:Loc Gen_Result_NewTranslation}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Button>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="ConversationList" ItemsSource="{Binding Conversations}" AutomationProperties.Name="{l:Loc Gen_Chats_Title}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Spacing="2" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.DataTemplates>
+                    <DataTemplate DataType="gp:ConversationDayViewModel">
+                        <TextBlock Classes="chatDay" Text="{Binding Title}" />
+                    </DataTemplate>
+                    <DataTemplate DataType="gp:ConversationRowViewModel">
+                        <Panel Classes="chatRow">
+                            <Button Classes="chatItem" Classes.on="{Binding IsSelected}" Command="{Binding SelectCommand}"
+                                    ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding AccessibleName}">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{l:Loc Gen_Chats_Delete}" Command="{Binding DeleteCommand}" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                                <StackPanel Spacing="2">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock Classes="chatTitle" Text="{Binding Title}" />
+                                        <TextBlock Grid.Column="1" Classes="chatTime" Text="{Binding Time}" />
+                                    </Grid>
+                                    <TextBlock Classes="chatStatus" Classes.working="{Binding IsWorking}" Classes.ok="{Binding IsOk}"
+                                               Classes.attention="{Binding IsAttention}" Classes.bad="{Binding IsBad}" Text="{Binding Status}" />
+                                    <TextBlock Classes="chatDetail" Text="{Binding Detail}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="chatDelete" Command="{Binding DeleteCommand}" ToolTip.Tip="{l:Loc Gen_Chats_Delete}"
+                                    AutomationProperties.Name="{l:Loc Gen_Chats_Delete}">
+                                <Viewbox Classes="icon" Width="14" Height="14">
+                                    <Path Classes="icon" Data="{StaticResource IconTrash}" Stroke="{Binding $self.(TextElement.Foreground)}" />
+                                </Viewbox>
+                            </Button>
+                        </Panel>
+                    </DataTemplate>
+                </ItemsControl.DataTemplates>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

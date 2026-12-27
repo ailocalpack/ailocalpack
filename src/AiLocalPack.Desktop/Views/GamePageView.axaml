@@ -307,6 +307,16 @@
             </StackPanel>
         </ScrollViewer>
 
+        <!-- Create with AI: the game's conversations, left of the thread; under the tab bar while it is in view, then under the
+             sticky one (its top margin, set by the view). Hidden until there is one. -->
+        <Panel x:Name="ConversationsLayer" HorizontalAlignment="Left" IsVisible="{Binding IsGenerationTab}">
+            <Panel IsVisible="{Binding ShowTabs}">
+                <Border x:Name="ConversationsDock" Classes="chatDock" IsVisible="{Binding Generation.ShowConversations}">
+                    <views:ConversationListView DataContext="{Binding Generation}" />
+                </Border>
+            </Panel>
+        </Panel>
+
         <!-- Sticky tab bar -->
         <Border x:Name="StickyBar" VerticalAlignment="Top" Background="{DynamicResource StickyBarBrush}" IsVisible="{Binding ShowStickyBar}">
             <Grid Margin="24,0" ColumnDefinitions="*,Auto" ColumnSpacing="12">

@@ -76,6 +76,7 @@ public sealed partial class PacksTabViewModel : ObservableObject
     private readonly Localizer _localizer;
     private readonly ISystemShell _shell;
     private readonly Action _openGeneration;
+    private readonly Action<LocalPack> _fixLocal;
     private readonly LocalPacks _localPacks;
     private readonly GenerationService _jobs;
     private readonly Action<LocalPack> _installLocal;
@@ -133,8 +134,10 @@ public sealed partial class PacksTabViewModel : ObservableObject
         PackRatings ratings,
         ILogger logger,
         TranslationRequests? requests = null,
-        OfficialLanguages? official = null)
+        OfficialLanguages? official = null,
+        Action<LocalPack>? fixLocal = null)
     {
+        _fixLocal = fixLocal ?? (_ => openGeneration());
         _official = official;
         _publish = publish;
         _ratings = ratings;
@@ -572,7 +575,7 @@ public sealed partial class PacksTabViewModel : ObservableObject
     private void RebuildMine()
     {
         var rows = new List<MinePackRowViewModel>();
-        var actions = new MinePackActions(SelectMine, _openGeneration, _installLocal, () => UninstallRequested?.Invoke(this, EventArgs.Empty), _deleteLocal, _publish);
+        var actions = new MinePackActions(SelectMine, _openGeneration, _installLocal, () => UninstallRequested?.Invoke(this, EventArgs.Empty), _deleteLocal, _publish, _fixLocal);
         if (_jobs.FindOpen(_game.Id) is { } job)
         {
             var row = Mine.FirstOrDefault(r => r.Job?.Id == job.Id);
@@ -588,7 +591,7 @@ public sealed partial class PacksTabViewModel : ObservableObject
             rows.Add(row);
         }
 
-        var result = _jobs.ResultOf(_game.Id);
+        var results = _jobs.Conversations(_game.Id).Where(c => c.Result is not null).Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
         foreach (var pack in _localPacks.List(_game.Id))
         {
             var key = $"{pack.Manifest.Language}/{pack.Manifest.Id}";
@@ -604,7 +607,7 @@ public sealed partial class PacksTabViewModel : ObservableObject
             }
 
             row.SetInstallState(_busy, pack.Manifest.Id == _installingPackId);
-            row.SetCanFix(result is { } r && r.Job.Id == pack.Report.Job);
+            row.SetCanFix(results.Contains(pack.Report.Job));
             rows.Add(row);
         }
 
