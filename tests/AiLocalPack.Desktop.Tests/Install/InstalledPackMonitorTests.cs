@@ -77,6 +77,21 @@ public sealed class InstalledPackMonitorTests
     }
 
     [Fact]
+    public async Task A_build_a_test_run_lays_over_the_game_isnt_an_update()
+    {
+        // Arrange
+        using var bed = await InstallBed.CreateAsync(b => b.RecipePack("lanterns"));
+        PutBack(bed, await InstallAsync(bed));
+        using var trial = new GameTrials(bed.Services.GetRequiredService<AppPaths>()).TryOpen(bed.GameDir, [], []);
+
+        // Act
+        var results = await Monitor(bed).CheckAllAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        (trial is not null, results.Count, Installed(bed)!.Problem).Should().Be((true, 0, InstalledPackProblem.None));
+    }
+
+    [Fact]
     public async Task Reapply_after_an_update_backs_up_the_new_original()
     {
         // Arrange

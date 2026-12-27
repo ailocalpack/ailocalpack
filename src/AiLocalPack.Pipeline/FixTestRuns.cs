@@ -52,6 +52,9 @@ internal sealed class FixTestRuns(
     /// <summary>Whether the agent has the game open itself: a test run is refused meanwhile (not counted).</summary>
     public Func<bool>? IsPlaying { get; set; }
 
+    /// <summary>The request's openings of the game, shared with <see cref="AgentToolHost"/>; <c>null</c> = only this class's own limits.</summary>
+    public GameOpenings? Openings { get; set; }
+
     private TestRunMailbox Mailbox => new(context.Folder);
 
     public string BuildFolder => Path.Combine(context.Folder, "test-build");
@@ -164,6 +167,16 @@ internal sealed class FixTestRuns(
             }
 
             laid = [.. asked.Order(StringComparer.Ordinal)];
+        }
+
+        if (Openings is { } openings)
+        {
+            if (await openings.RefusalAsync(string.Empty, cancellationToken).ConfigureAwait(false) is { } refusal)
+            {
+                return Answer("refused", refusal);
+            }
+
+            openings.Count();
         }
 
         if (ask.Quick)

@@ -61,13 +61,13 @@ public sealed partial class PromptTemplate
     public static PromptTemplate RebuildUnknown { get; } = Load("rebuild-unknown", 2);
 
     /// <summary>System prompt of a fix run (task 75): a person reads the reply, the agent may ask one question with choices.</summary>
-    public static PromptTemplate SystemFix { get; } = Load("system-fix", 3);
+    public static PromptTemplate SystemFix { get; } = Load("system-fix", 4);
 
     /// <summary>A fix request (task 75): the player's words, what they attached, the conversation so far.</summary>
-    public static PromptTemplate Fix { get; } = Load("fix", 5);
+    public static PromptTemplate Fix { get; } = Load("fix", 6);
 
     /// <summary>A further request in the same agent session: only what is new since the last one.</summary>
-    public static PromptTemplate FixNext { get; } = Load("fix-next", 1);
+    public static PromptTemplate FixNext { get; } = Load("fix-next", 2);
 
     /// <summary>System prompt of the Build stage's repair run (decided 2026-11-17): the translated game crashed in the test run; the agent finds why and fixes it.</summary>
     public static PromptTemplate SystemRepair { get; } = Load("system-repair", 1);

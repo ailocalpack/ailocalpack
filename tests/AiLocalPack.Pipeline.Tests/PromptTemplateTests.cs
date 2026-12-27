@@ -292,7 +292,7 @@ public sealed class PromptTemplateTests
         var prompt = PromptTemplate.Fix.Render(values);
 
         // Assert
-        prompt.Should().Be(Snapshot.Text("fix.v5.ru.txt", prompt));
+        prompt.Should().Be(Snapshot.Text("fix.v6.ru.txt", prompt));
     }
 
     [Fact]
@@ -306,7 +306,7 @@ public sealed class PromptTemplateTests
         var prompt = PromptTemplate.Fix.Render(values);
 
         // Assert
-        prompt.Should().Be(Snapshot.Text("fix.v5.scripts.txt", prompt));
+        prompt.Should().Be(Snapshot.Text("fix.v6.scripts.txt", prompt));
     }
 
     [Fact]
@@ -316,7 +316,7 @@ public sealed class PromptTemplateTests
         var prompt = PromptTemplate.SystemFix.Render(PromptValues.SystemFix("Sample Quest", "ru", null));
 
         // Assert
-        prompt.Should().Be(Snapshot.Text("system-fix.v3.ru.txt", prompt));
+        prompt.Should().Be(Snapshot.Text("system-fix.v4.ru.txt", prompt));
     }
 
     [Fact]
@@ -326,7 +326,7 @@ public sealed class PromptTemplateTests
         var prompt = PromptTemplate.SystemFix.Render(PromptValues.SystemFix("Lantern Tale", "ru", "/work/job/game"));
 
         // Assert
-        prompt.Should().Be(Snapshot.Text("system-fix.v3.scripts.txt", prompt));
+        prompt.Should().Be(Snapshot.Text("system-fix.v4.scripts.txt", prompt));
     }
 
     [Fact]

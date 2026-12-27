@@ -5434,6 +5434,30 @@
   <data name="Fix_Permission_Name_Tool" xml:space="preserve">
     <value>utiliser un autre outil</value>
   </data>
+  <data name="Fix_Permission_MoreGame" xml:space="preserve">
+    <value>{0} veut rouvrir le jeu</value>
+  </data>
+  <data name="Fix_Permission_MoreGame_Note" xml:space="preserve">
+    <value>L’agent a déjà ouvert le jeu plusieurs fois pour cette demande. Si vous l’autorisez, il pourra l’ouvrir encore deux fois au plus. Sinon, il termine avec ce qu’il sait et vous dit ce qui reste à régler.</value>
+  </data>
+  <data name="Fix_Permission_Name_MoreGame" xml:space="preserve">
+    <value>rouvrir le jeu</value>
+  </data>
+  <data name="Fix_Question_Title" xml:space="preserve">
+    <value>{0} vous pose une question</value>
+  </data>
+  <data name="Fix_Question_Note" xml:space="preserve">
+    <value>Choisissez une réponse ou écrivez la vôtre ci-dessous. L’agent vous attend.</value>
+  </data>
+  <data name="Fix_Question_Skip" xml:space="preserve">
+    <value>Je ne sais pas</value>
+  </data>
+  <data name="Fix_Question_Answered" xml:space="preserve">
+    <value>Votre réponse : {0}</value>
+  </data>
+  <data name="Fix_Question_Skipped" xml:space="preserve">
+    <value>Vous n’avez pas répondu</value>
+  </data>
   <data name="Fix_Feed_Show" xml:space="preserve">
     <value>Ce que l’agent a fait ({0})</value>
   </data>
@@ -5474,7 +5498,7 @@
     <value>A ouvert une page web</value>
   </data>
   <data name="Activity_Event_AgentAsks" xml:space="preserve">
-    <value>L’agent demande votre autorisation</value>
+    <value>L’agent vous pose une question</value>
   </data>
   <data name="Activity_Detail_AgentAsks" xml:space="preserve">
     <value>Il attend votre réponse dans « Créer avec l’IA »</value>

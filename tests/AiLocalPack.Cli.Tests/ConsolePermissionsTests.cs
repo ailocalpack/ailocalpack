@@ -25,4 +25,22 @@ public sealed class ConsolePermissionsTests
         // Assert
         answer.Should().Be(expected);
     }
+
+    [Theory]
+    [InlineData("2", "Backspace")]
+    [InlineData("Hold space", "Hold space")]
+    [InlineData("", null)]
+    public async Task A_question_is_answered_by_number_or_in_words(string line, string? expected)
+    {
+        // Arrange
+        using var input = new StringReader(line + "\n");
+        using var output = new StringWriter();
+        var permissions = new ConsolePermissions(new HashSet<AgentPermissionKind>(), input, output);
+
+        // Act
+        var answer = await permissions.QuestionAsync(GameId.Steam(10), "job", new AgentQuestion("Which key skips cutscenes?", ["Escape", "Backspace"]), TestContext.Current.CancellationToken);
+
+        // Assert
+        answer.Should().Be(expected);
+    }
 }

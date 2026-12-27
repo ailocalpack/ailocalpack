@@ -18,7 +18,8 @@ namespace AiLocalPack.Pipeline;
 /// to the player (<see cref="IAgentPermissions"/>). What the player allowed "for this conversation" is kept in the job
 /// (<see cref="AgentPermissionsFile"/>); allowing the game once covers this run of the agent. The game closes when the
 /// agent stops it, after <see cref="IdleTime"/> without a call, and when the run ends; the pictures stay in
-/// <c>fix/pictures/</c> for the thread.
+/// <c>fix/pictures/</c> for the thread. How often it opens is limited (<see cref="GameOpenings"/>), and what only the
+/// player knows is asked with <see cref="AppTools.QuestionTool"/>; the answers are kept (<see cref="PlayerAnswersFile"/>).
 /// </summary>
 internal sealed class AgentToolHost(
     Game game,
@@ -36,6 +37,9 @@ internal sealed class AgentToolHost(
     /// <summary>A question nobody answered in this long counts as a no (the server waits 15 minutes for an answer).</summary>
     public static readonly TimeSpan AnswerTime = TimeSpan.FromMinutes(12);
 
+    /// <summary>The same for opening the game again, which still has to load within the server's 15 minutes.</summary>
+    private static readonly TimeSpan MoreGameAnswerTime = TimeSpan.FromMinutes(5);
+
     private const int PictureWidth = 1280;
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(150);
     private static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -49,7 +53,12 @@ internal sealed class AgentToolHost(
     private int _pictures;
     private DateTimeOffset _used;
 
+    private GameOpenings? _openings;
+
     private AgentToolMailbox Mailbox => new(context.Folder);
+
+    /// <summary>The request's openings of the game (<see cref="FixTestRuns.Openings"/> counts in the same).</summary>
+    public GameOpenings Openings => _openings ??= new GameOpenings((goal, token) => AllowAsync(new AgentPermissionAsk(AgentPermissionKind.MoreGame, goal), token));
 
     /// <summary>Whether the agent has the game open (a test run has to wait).</summary>
     public bool IsPlaying => _play is not null;
@@ -97,6 +106,8 @@ internal sealed class AgentToolHost(
         try
         {
             reply = await ReplyAsync(ask, cancellationToken).ConfigureAwait(false);
+            // An open game isn't idle while the player was asked something.
+            _used = context.Time.GetUtcNow();
         }
         catch (OperationCanceledException)
         {
@@ -127,6 +138,11 @@ internal sealed class AgentToolHost(
         if (ask.Tool == AppTools.ScreenTool)
         {
             return await ScreenAsync(ask.Arguments, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (ask.Tool == AppTools.QuestionTool)
+        {
+            return await QuestionAsync(ask.Arguments, cancellationToken).ConfigureAwait(false);
         }
 
         if (player is null)
@@ -195,6 +211,11 @@ internal sealed class AgentToolHost(
                 files = prepared.Files;
             }
 
+            if (await Openings.RefusalAsync(Short(ask.Goal?.Trim() ?? string.Empty), cancellationToken).ConfigureAwait(false) is { } refusal)
+            {
+                return Error(refusal);
+            }
+
             var (play, problem) = await games.OpenAsync(
                 new GamePlayRequest(game, context.GameFolder, builds?.BuildFolder ?? context.Folder, files, context.Folder, ask, context.Log), cancellationToken).ConfigureAwait(false);
             if (play is null)
@@ -203,13 +224,65 @@ internal sealed class AgentToolHost(
             }
 
             _play = play;
+            Openings.Count();
         }
         finally
         {
             builds?.Gate.Release();
         }
 
-        return Show(await _play.LookAsync(TimeSpan.Zero, cancellationToken).ConfigureAwait(false), _play.Started);
+        return Show(await _play.LookAsync(TimeSpan.Zero, cancellationToken).ConfigureAwait(false), $"{_play.Started} {Openings.Describe()}{KnownAnswers()}");
+    }
+
+    /// <summary>What the player already said about this game, so no key is tried or asked about twice.</summary>
+    private string KnownAnswers()
+    {
+        var answers = PlayerAnswersFile.Read(context.Folder);
+        return answers.Count == 0 ? string.Empty : " What the player told you about this game:\n" + string.Join('\n', answers.Select(a => $"- {Short(a.Question)} → {Short(a.Answer)}")) + "\n";
+    }
+
+    private async Task<AgentToolReply> QuestionAsync(JsonElement arguments, CancellationToken cancellationToken)
+    {
+        var text = arguments.TryGetProperty("question", out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()!.Trim() : string.Empty;
+        if (text.Length == 0)
+        {
+            return Error("`question` is empty.");
+        }
+
+        var choices = arguments.TryGetProperty("choices", out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Where(c => c.ValueKind == JsonValueKind.String).Select(c => c.GetString()!.Trim()).Where(c => c.Length is > 0 and <= 80).Distinct(StringComparer.Ordinal).Take(4).ToList()
+            : [];
+        string? answer;
+        await _asking.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            context.Log($"Fix: asking the player: {Short(text)}");
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(AnswerTime);
+            try
+            {
+                answer = await permissions.QuestionAsync(game.Id, context.Job.Id, new AgentQuestion(text, choices), timeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                answer = null;
+            }
+        }
+        finally
+        {
+            _asking.Release();
+        }
+
+        answer = answer?.Trim() is { Length: > 0 } said ? said : null;
+        context.Log(answer is null ? "Fix: the player didn't answer." : $"Fix: the player answered: {Short(answer)}");
+        onActivity(new FixActivity(FixActivityKind.Question, text, answer, Refused: answer is null));
+        if (answer is null)
+        {
+            return new AgentToolReply("The player doesn't know or didn't answer. Don't ask the same again: go on with your best judgement, or finish and say what you couldn't check.");
+        }
+
+        PlayerAnswersFile.Add(context.Folder, new PlayerAnswer(text, answer));
+        return new AgentToolReply("The player answered: " + answer);
     }
 
     private async Task<AgentToolReply> LookAsync(JsonElement arguments, CancellationToken cancellationToken)
@@ -268,7 +341,12 @@ internal sealed class AgentToolHost(
                 Say("Its last output:\n" + string.Join('\n', output));
             }
 
-            Say("Call game_stop to put its folder back.");
+            if (view.CrashReport is { Count: > 0 } report)
+            {
+                Say("What the system recorded:\n" + string.Join('\n', report));
+            }
+
+            Say("Call game_stop to put its folder back. Opening it again with the same files only crashes again: first find in your files what the game was reading at this place.");
             return new AgentToolReply(text.ToString(), IsError: true);
         }
 
@@ -362,7 +440,7 @@ internal sealed class AgentToolHost(
             AgentPermissionAnswer answer;
             using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
-                timeout.CancelAfter(AnswerTime);
+                timeout.CancelAfter(ask.Kind == AgentPermissionKind.MoreGame ? MoreGameAnswerTime : AnswerTime);
                 try
                 {
                     answer = await permissions.AskAsync(game.Id, context.Job.Id, ask, timeout.Token).ConfigureAwait(false);

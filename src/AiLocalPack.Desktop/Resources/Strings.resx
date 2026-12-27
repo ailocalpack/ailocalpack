@@ -5344,6 +5344,30 @@
   <data name="Fix_Permission_Name_Tool" xml:space="preserve">
     <value>using another tool</value>
   </data>
+  <data name="Fix_Permission_MoreGame" xml:space="preserve">
+    <value>{0} wants to open the game again</value>
+  </data>
+  <data name="Fix_Permission_MoreGame_Note" xml:space="preserve">
+    <value>It has already opened the game several times for this request. If you allow it, it may open it up to two more times. If not, it finishes with what it knows and tells you what is still open.</value>
+  </data>
+  <data name="Fix_Permission_Name_MoreGame" xml:space="preserve">
+    <value>opening the game again</value>
+  </data>
+  <data name="Fix_Question_Title" xml:space="preserve">
+    <value>{0} asks you</value>
+  </data>
+  <data name="Fix_Question_Note" xml:space="preserve">
+    <value>Pick an answer or write your own below. It waits for you.</value>
+  </data>
+  <data name="Fix_Question_Skip" xml:space="preserve">
+    <value>I don't know</value>
+  </data>
+  <data name="Fix_Question_Answered" xml:space="preserve">
+    <value>You answered: {0}</value>
+  </data>
+  <data name="Fix_Question_Skipped" xml:space="preserve">
+    <value>You didn't answer</value>
+  </data>
   <data name="Fix_Feed_Show" xml:space="preserve">
     <value>What the agent did ({0})</value>
   </data>
@@ -5384,7 +5408,7 @@
     <value>Opened a web page</value>
   </data>
   <data name="Activity_Event_AgentAsks" xml:space="preserve">
-    <value>The agent asks for your permission</value>
+    <value>The agent is asking you something</value>
   </data>
   <data name="Activity_Detail_AgentAsks" xml:space="preserve">
     <value>It waits for your answer in Create with AI</value>

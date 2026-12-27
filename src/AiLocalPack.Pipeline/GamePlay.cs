@@ -33,7 +33,8 @@ public interface IGamePlayer
 /// <param name="Frame">Its window; <c>null</c> = no window or no picture.</param>
 /// <param name="Running">Whether it still runs.</param>
 /// <param name="Note">What went differently than asked, in English.</param>
-public sealed record GameView(GameFrame? Frame, bool Running, string? Note = null, int? ExitCode = null, IReadOnlyList<string>? Output = null);
+/// <param name="CrashReport">What the OS recorded when it crashed.</param>
+public sealed record GameView(GameFrame? Frame, bool Running, string? Note = null, int? ExitCode = null, IReadOnlyList<string>? Output = null, IReadOnlyList<string>? CrashReport = null);
 
 /// <summary>A game the agent plays. Disposing it closes the game and puts its folder back.</summary>
 public interface IGamePlay : IAsyncDisposable
@@ -55,6 +56,8 @@ public sealed partial class GameTestRunner
     private string? InputProblem => input is null ? "Keys and mouse can't be sent to a game on this system." : input.Problem;
 
     private IGameInput? GameInput => input;
+
+    private OsEnvironment? CrashEnvironment => environment;
 
     public async Task<(IGamePlay? Play, string? Problem)> OpenAsync(GamePlayRequest request, CancellationToken cancellationToken)
     {
@@ -93,7 +96,7 @@ public sealed partial class GameTestRunner
                 {
                     using var cancelled = cancellationToken.Register(stop.Cancel);
                     process = await LaunchAsync(start, stop.Token).ConfigureAwait(false);
-                    var play = new Play(this, request, trial, process, stop, start.ToString(), new Queue<string>());
+                    var play = new Play(this, request, trial, process, stop, start, new Queue<string>());
                     await play.LoadAsync(request.Ask.WaitSeconds is { } seconds ? TimeSpan.FromSeconds(Math.Clamp(seconds, 1, 180)) : null, cancellationToken).ConfigureAwait(false);
                     if (!process.Exit.IsCompleted || i == starts.Count - 1)
                     {
@@ -195,7 +198,7 @@ public sealed partial class GameTestRunner
         arguments is { Count: > 0 } ? start with { Spec = new ProcessSpec(start.Spec!.FileName, [.. start.Spec.Arguments, .. arguments]) { WorkingDirectory = start.Spec.WorkingDirectory, Environment = start.Spec.Environment } } : start;
 
     /// <summary>One game the agent plays.</summary>
-    private sealed class Play(GameTestRunner owner, GamePlayRequest request, GameTrial trial, IRunningProcess process, CancellationTokenSource stop, string how, Queue<string> output) : IGamePlay
+    private sealed class Play(GameTestRunner owner, GamePlayRequest request, GameTrial trial, IRunningProcess process, CancellationTokenSource stop, GameStart start, Queue<string> output) : IGamePlay
     {
         private const int MaxText = 500;
         private static readonly TimeSpan MaxWait = TimeSpan.FromMinutes(2);
@@ -203,10 +206,11 @@ public sealed partial class GameTestRunner
         private static readonly TimeSpan Between = TimeSpan.FromMilliseconds(120);
 
         private readonly Task _reading = ReadOutputAsync(process, output);
+        private readonly DateTimeOffset _opened = DateTimeOffset.UtcNow;
         private TimeSpan? _ready;
         private bool _disposed;
 
-        public string Started => $"Started with {how}. " + (_ready is { } ready ? $"It loaded in {Seconds(ready)}." : "It hasn't read as loaded yet.");
+        public string Started => $"Started with {start}. " + (_ready is { } ready ? $"It loaded in {Seconds(ready)}." : "It hasn't read as loaded yet.");
 
         /// <summary>Waits until the game has loaded, or for <paramref name="limit"/>.</summary>
         public async Task LoadAsync(TimeSpan? limit, CancellationToken cancellationToken)
@@ -475,7 +479,9 @@ public sealed partial class GameTestRunner
         {
             if (process.Exit.IsCompletedSuccessfully)
             {
-                return new GameView(null, false, note, process.Exit.Result.ExitCode, Tail());
+                var code = process.Exit.Result.ExitCode;
+                var crash = code == 0 || owner.CrashEnvironment is not { } system ? null : CrashReports.Find(system, start.Program, _opened);
+                return new GameView(null, false, note, code, Tail(), crash?.Lines);
             }
 
             return new GameView(owner._probe.CanCapture ? owner._probe.Capture(process.Id) : null, true, note);

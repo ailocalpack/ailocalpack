@@ -64,7 +64,7 @@ public static class ToolkitServerLaunch
                     appTools = offer;
                     i++;
                     break;
-                case "--app-tools": return (null, "--app-tools needs a list of game, screen, permission.");
+                case "--app-tools": return (null, "--app-tools needs a list of game, screen, permission, question.");
                 case "--test-runs": return (null, "--test-runs needs a number from 1 to 20.");
                 default: return (null, $"Unknown option '{args[i]}'.");
             }

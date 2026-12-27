@@ -126,6 +126,8 @@ public sealed partial class FixFeed(Localizer localizer, Func<string, string> st
             case FixActivityKind.Permission:
                 var name = PermissionName(Enum.TryParse<AgentPermissionKind>(entry.Text, out var kind) ? kind : AgentPermissionKind.Other, localizer);
                 return new FixFeedPermission(localizer.Format(entry.Refused ? nameof(Strings.Fix_Permission_Refused) : nameof(Strings.Fix_Permission_Allowed), name), entry.Detail ?? string.Empty, entry.Refused);
+            case FixActivityKind.Question:
+                return new FixFeedPermission(entry.Refused ? localizer[nameof(Strings.Fix_Question_Skipped)] : localizer.Format(nameof(Strings.Fix_Question_Answered), entry.Detail ?? string.Empty), entry.Text, entry.Refused);
             case FixActivityKind.Picture when entry.Picture is { Length: > 0 } picture:
                 // Only a name: the line comes from a file.
                 var path = Path.Combine(picturesFolder, Path.GetFileName(picture));
@@ -143,9 +145,18 @@ public sealed partial class FixFeed(Localizer localizer, Func<string, string> st
         AgentPermissionKind.Web => nameof(Strings.Fix_Permission_Name_Web),
         AgentPermissionKind.Command => nameof(Strings.Fix_Permission_Name_Command),
         AgentPermissionKind.File => nameof(Strings.Fix_Permission_Name_File),
+        AgentPermissionKind.MoreGame => nameof(Strings.Fix_Permission_Name_MoreGame),
         _ => nameof(Strings.Fix_Permission_Name_Tool),
     }];
 }
+
+/// <summary>A question only the player can answer, over the composer: picked from its choices, or written below and sent.</summary>
+public sealed record FixQuestionCard(int Id, string Title, string Question, IReadOnlyList<FixQuestionChoice> Choices, IRelayCommand SkipCommand)
+{
+    public bool HasChoices => Choices.Count > 0;
+}
+
+public sealed record FixQuestionChoice(string Text, IRelayCommand PickCommand);
 
 /// <summary>The agent's question over the composer: what it wants, exactly what, what that means, and the answers.</summary>
 public sealed record FixPermissionCard(

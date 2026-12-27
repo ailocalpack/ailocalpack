@@ -45,7 +45,8 @@ public sealed record PackRecheckResult(Game Game, string Title, PackRecheckDecis
 /// through <see cref="PackInstallService"/>; setting <see cref="AppSettings.ReapplyAfterGameUpdates"/>), or mark it
 /// <see cref="InstalledPackProblem.Incompatible"/> / <see cref="InstalledPackProblem.Wiped"/> /
 /// <see cref="InstalledPackProblem.ReapplyFailed"/> so the statuses say <c>Needs update</c>. Unavailable and blocked
-/// games are left alone. Runs at start-up (<see cref="CheckAllAsync"/> from <c>AppStartup</c>, after the Steam scan and
+/// games are left alone, and so is everything while a test run or the agent has a trial build over a game
+/// (<see cref="GameTrials"/>): those files aren't an update. Runs at start-up (<see cref="CheckAllAsync"/> from <c>AppStartup</c>, after the Steam scan and
 /// the pack list) and after every later library refresh. What it found is kept for the session only: the next start
 /// checks again. Never throws.
 /// </summary>
@@ -62,6 +63,7 @@ public sealed class InstalledPackMonitor
     private readonly SettingsStore _settings;
     private readonly AntiCheatPolicy _policy;
     private readonly LocalPackStore? _localPacks;
+    private readonly AppPaths? _paths;
     private readonly ILogger _logger;
     private readonly ConcurrentDictionary<GameId, InstalledPackHealth> _health = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -79,7 +81,8 @@ public sealed class InstalledPackMonitor
         SettingsStore settings,
         AntiCheatPolicy policy,
         LocalPackStore? localPacks = null,
-        ILogger<InstalledPackMonitor>? logger = null)
+        ILogger<InstalledPackMonitor>? logger = null,
+        AppPaths? paths = null)
     {
         _store = store;
         _library = library;
@@ -92,6 +95,7 @@ public sealed class InstalledPackMonitor
         _settings = settings;
         _policy = policy;
         _localPacks = localPacks;
+        _paths = paths;
         _logger = logger ?? NullLogger<InstalledPackMonitor>.Instance;
         _library.Progressed += OnLibraryProgressed;
     }
@@ -163,6 +167,8 @@ public sealed class InstalledPackMonitor
         }
     }
 
+    private bool IsTrialOpen => _paths is not null && File.Exists(_paths.TrialJournal);
+
     /// <summary>One game's pack; <c>null</c> when the game can't be checked (unavailable, blocked).</summary>
     private async Task<PackRecheckResult?> CheckAsync(InstalledPack record, Game game, CancellationToken cancellationToken)
     {
@@ -171,8 +177,19 @@ public sealed class InstalledPackMonitor
             return null;
         }
 
+        if (IsTrialOpen)
+        {
+            return null;
+        }
+
         var title = _service.TitleOf(game.Id, record);
         var files = await Task.Run(() => PackRecheck.Inspect(record, game.InstallPath, _hashes, cancellationToken), cancellationToken).ConfigureAwait(false);
+        if (IsTrialOpen)
+        {
+            // It began while the files were read.
+            return null;
+        }
+
         if (files.IsIntact)
         {
             Set(record, InstalledPackProblem.None);

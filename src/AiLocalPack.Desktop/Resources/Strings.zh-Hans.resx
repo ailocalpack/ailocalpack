@@ -5170,6 +5170,30 @@
   <data name="Fix_Permission_Name_Tool" xml:space="preserve">
     <value>使用其他工具</value>
   </data>
+  <data name="Fix_Permission_MoreGame" xml:space="preserve">
+    <value>{0} 想要再次打开游戏</value>
+  </data>
+  <data name="Fix_Permission_MoreGame_Note" xml:space="preserve">
+    <value>智能体已经为这个请求多次打开游戏。如果允许，它最多还能再打开两次。如果不允许，它会根据已知情况收尾，并告诉你还有什么没有解决。</value>
+  </data>
+  <data name="Fix_Permission_Name_MoreGame" xml:space="preserve">
+    <value>再次打开游戏</value>
+  </data>
+  <data name="Fix_Question_Title" xml:space="preserve">
+    <value>{0} 有问题要问你</value>
+  </data>
+  <data name="Fix_Question_Note" xml:space="preserve">
+    <value>选择一个答案，或在下面写下你自己的答案。智能体正在等你。</value>
+  </data>
+  <data name="Fix_Question_Skip" xml:space="preserve">
+    <value>我不知道</value>
+  </data>
+  <data name="Fix_Question_Answered" xml:space="preserve">
+    <value>你的回答：{0}</value>
+  </data>
+  <data name="Fix_Question_Skipped" xml:space="preserve">
+    <value>你没有回答</value>
+  </data>
   <data name="Fix_Feed_Show" xml:space="preserve">
     <value>智能体做了什么（{0}）</value>
   </data>
@@ -5210,7 +5234,7 @@
     <value>打开了网页</value>
   </data>
   <data name="Activity_Event_AgentAsks" xml:space="preserve">
-    <value>智能体请求你的许可</value>
+    <value>智能体有事问你</value>
   </data>
   <data name="Activity_Detail_AgentAsks" xml:space="preserve">
     <value>它正在“用 AI 制作”中等待你的回答</value>

@@ -5302,6 +5302,30 @@
   <data name="Fix_Permission_Name_Tool" xml:space="preserve">
     <value>başka bir araç kullanma</value>
   </data>
+  <data name="Fix_Permission_MoreGame" xml:space="preserve">
+    <value>{0} oyunu yeniden açmak istiyor</value>
+  </data>
+  <data name="Fix_Permission_MoreGame_Note" xml:space="preserve">
+    <value>Ajan bu istek için oyunu zaten birkaç kez açtı. İzin verirsen en fazla iki kez daha açabilir. Vermezsen bildikleriyle bitirir ve neyin çözülmediğini söyler.</value>
+  </data>
+  <data name="Fix_Permission_Name_MoreGame" xml:space="preserve">
+    <value>oyunu yeniden açma</value>
+  </data>
+  <data name="Fix_Question_Title" xml:space="preserve">
+    <value>{0} sana soruyor</value>
+  </data>
+  <data name="Fix_Question_Note" xml:space="preserve">
+    <value>Bir yanıt seç ya da aşağıya kendi yanıtını yaz. Ajan seni bekliyor.</value>
+  </data>
+  <data name="Fix_Question_Skip" xml:space="preserve">
+    <value>Bilmiyorum</value>
+  </data>
+  <data name="Fix_Question_Answered" xml:space="preserve">
+    <value>Yanıtın: {0}</value>
+  </data>
+  <data name="Fix_Question_Skipped" xml:space="preserve">
+    <value>Yanıt vermedin</value>
+  </data>
   <data name="Fix_Feed_Show" xml:space="preserve">
     <value>Ajanın yaptıkları ({0})</value>
   </data>
@@ -5342,7 +5366,7 @@
     <value>Bir web sayfası açtı</value>
   </data>
   <data name="Activity_Event_AgentAsks" xml:space="preserve">
-    <value>Ajan izin istiyor</value>
+    <value>Ajan sana bir şey soruyor</value>
   </data>
   <data name="Activity_Detail_AgentAsks" xml:space="preserve">
     <value>“YZ ile oluştur” sekmesinde yanıtını bekliyor</value>

@@ -178,6 +178,104 @@ public sealed class FixConversationTests : IDisposable
         _player.Closed.Should().Be(1);
     }
 
+    /// <summary>The game opened and closed <paramref name="times"/> times.</summary>
+    private static (string Tool, object Arguments)[] Openings(int times) =>
+        [.. Enumerable.Range(1, times).SelectMany(i => new (string, object)[] { (AppTools.GameStartTool, new { translated = false, goal = $"try {i}" }), (AppTools.GameStopTool, new { }) })];
+
+    [Fact]
+    public async Task After_a_few_openings_the_player_is_asked_whether_the_game_opens_again()
+    {
+        // Arrange
+        AgentPermissionsFile.Allow(_h.Folder, AgentPermissionKind.Game);
+        var agent = Calling([], Openings(GameOpenings.Free + GameOpenings.More + 1));
+
+        // Act
+        await SendAsync(Runner(agent), "Check the menu.");
+
+        // Assert
+        (string.Join(",", _permissions.Asked.Select(a => $"{a.Kind}:{a.Detail}")), _player.Opened)
+            .Should().Be(("MoreGame:try 4,MoreGame:try 6", GameOpenings.Free + GameOpenings.More + 1));
+    }
+
+    [Fact]
+    public async Task A_no_to_more_openings_holds_for_the_request()
+    {
+        // Arrange
+        AgentPermissionsFile.Allow(_h.Folder, AgentPermissionKind.Game);
+        _permissions.Answer = AgentPermissionAnswer.Deny;
+        var agent = Calling([], Openings(GameOpenings.Free + 2));
+
+        // Act
+        await SendAsync(Runner(agent), "Check the menu.");
+
+        // Assert
+        (_permissions.Asked.Count, _player.Opened).Should().Be((1, GameOpenings.Free));
+    }
+
+    [Fact]
+    public async Task What_the_player_answered_comes_back_when_the_game_is_opened()
+    {
+        // Arrange
+        _permissions.Words = "Backspace";
+        var replies = new List<AgentToolReply>();
+        var agent = Calling(replies,
+            (AppTools.QuestionTool, new { question = "Which key skips cutscenes?", choices = new[] { "Escape", "Backspace" } }),
+            (AppTools.GameStartTool, new { translated = false, goal = "the first talk" }));
+
+        // Act
+        var turn = await SendAsync(Runner(agent), "The talks are English.");
+
+        // Assert
+        (string.Join("|", _permissions.Questions.Single().Choices), replies[0].Text, replies[1].Text.Contains("Which key skips cutscenes? → Backspace", StringComparison.Ordinal),
+            FixActivityFile.Read(_h.Folder, turn.Id).Contains(new FixActivity(FixActivityKind.Question, "Which key skips cutscenes?", "Backspace")))
+            .Should().Be(("Escape|Backspace", "The player answered: Backspace", true, true));
+    }
+
+    [Fact]
+    public async Task Without_an_answer_the_agent_is_told_to_go_on()
+    {
+        // Arrange
+        var replies = new List<AgentToolReply>();
+        var agent = Calling(replies, (AppTools.QuestionTool, new { question = "Which key skips cutscenes?" }));
+
+        // Act
+        await SendAsync(Runner(agent), "The talks are English.");
+
+        // Assert
+        (replies.Single().IsError, replies.Single().Text.Contains("didn't answer", StringComparison.Ordinal), PlayerAnswersFile.Read(_h.Folder).Count).Should().Be((false, true, 0));
+    }
+
+    [Fact]
+    public async Task The_scripts_of_a_stopped_run_are_kept_for_the_next_request()
+    {
+        // Arrange
+        SourceStringsFile.Write(_h.Files, new SourceStrings(new Toolkit.Engines.EngineKind(Toolkit.Engines.GameEngine.Unknown, null), Toolkit.Recipes.Agent.AgentScriptTool.ToolId, new Version(1, 0, 0), ["data/text.txt"], [new ExtractedString("t1", "Hello", null, null, [])]));
+        var script = Path.Combine(_h.Files.AgentScriptsFolder, "rebuild.py");
+        Directory.CreateDirectory(_h.Files.AgentScriptsFolder);
+        File.WriteAllText(script, "old");
+        var agent = new ScriptedAgent((_, n, _) =>
+        {
+            if (n > 1)
+            {
+                return Task.FromResult<IReadOnlyList<AgentEvent>>(Answered("s1", "Done."));
+            }
+
+            File.WriteAllText(script, "new");
+            throw new OperationCanceledException();
+        });
+        var runner = Runner(agent);
+        var stopped = () => SendAsync(runner, "The talks are English.");
+        await stopped.Should().ThrowAsync<OperationCanceledException>();
+        var kept = (File.ReadAllText(script), File.ReadAllText(Path.Combine(_h.Files.AgentUnfinishedFolder, "rebuild.py")));
+
+        // Act
+        await SendAsync(runner, "Go on.");
+
+        // Assert
+        (kept, agent.Runs[1].Prompt.Contains("unfinished/", StringComparison.Ordinal) || agent.Runs[1].Request!.ResumeSessionId is null, Directory.Exists(_h.Files.AgentUnfinishedFolder))
+            .Should().Be((("old", "new"), true, false));
+    }
+
     [Fact]
     public async Task Without_the_players_yes_the_game_isnt_started()
     {
@@ -278,6 +376,16 @@ public sealed class FixConversationTests : IDisposable
         public AgentPermissionAnswer Answer { get; set; } = AgentPermissionAnswer.Once;
 
         public List<AgentPermissionAsk> Asked { get; } = [];
+
+        public string? Words { get; set; }
+
+        public List<AgentQuestion> Questions { get; } = [];
+
+        public Task<string?> QuestionAsync(GameId game, string job, AgentQuestion question, CancellationToken cancellationToken)
+        {
+            Questions.Add(question);
+            return Task.FromResult(Words);
+        }
 
         public Task<AgentPermissionAnswer> AskAsync(GameId game, string job, AgentPermissionAsk ask, CancellationToken cancellationToken)
         {

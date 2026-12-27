@@ -38,7 +38,7 @@ internal sealed class FixActivityLog(int turn, IProgress<FixProgress>? progress)
             case AgentMessage { Text: var text } when text.Trim().Length > 0:
                 Add(new FixActivity(FixActivityKind.Message, text.Trim()));
                 break;
-            case AgentToolCall call when FixSteps.Of(call.Name) is var code && code is not (FixSteps.TestRunTool or AppTools.PermissionTool):
+            case AgentToolCall call when FixSteps.Of(call.Name) is var code && code is not (FixSteps.TestRunTool or AppTools.PermissionTool or AppTools.QuestionTool):
                 Step(code, Detail(code, call.Input));
                 break;
             case AgentCompacted:
@@ -113,7 +113,7 @@ internal sealed class FixActivityLog(int turn, IProgress<FixProgress>? progress)
                 return Cut(string.Join(", ", actions.EnumerateArray().Select(Action)));
             }
 
-            foreach (var name in new[] { "command", "file_path", "path", "query", "url", "pattern", "text", "reason", "key" })
+            foreach (var name in new[] { "goal", "command", "file_path", "path", "query", "url", "pattern", "text", "reason", "key" })
             {
                 if (root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text)
                 {

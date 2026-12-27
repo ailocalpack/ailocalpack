@@ -35,6 +35,35 @@
                 </DataTemplate>
             </ContentControl.ContentTemplate>
         </ContentControl>
+        <!-- A question only the player can answer: a choice here, or words in the composer below -->
+        <ContentControl Content="{Binding Question}" IsVisible="{Binding HasQuestion}">
+            <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="gp:FixQuestionCard">
+                    <Border x:Name="FixQuestion" Classes="fixAsk" AutomationProperties.Name="{Binding Title}" AutomationProperties.LiveSetting="Assertive">
+                        <StackPanel Spacing="10">
+                            <TextBlock FontWeight="Bold" Text="{Binding Title}" TextWrapping="Wrap" />
+                            <ScrollViewer MaxHeight="160">
+                                <SelectableTextBlock x:Name="FixQuestionText" Text="{Binding Question}" TextWrapping="Wrap" />
+                            </ScrollViewer>
+                            <TextBlock Classes="muted" FontSize="13" Text="{l:Loc Fix_Question_Note}" TextWrapping="Wrap" />
+                            <WrapPanel ItemSpacing="8" LineSpacing="6">
+                                <ItemsControl x:Name="FixQuestionChoices" ItemsSource="{Binding Choices}" IsVisible="{Binding HasChoices}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="6" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="gp:FixQuestionChoice">
+                                            <Button Classes="ghost" Command="{Binding PickCommand}" Content="{Binding Text}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button x:Name="FixQuestionSkip" Classes="bare" Command="{Binding SkipCommand}" Content="{l:Loc Fix_Question_Skip}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
         <Border x:Name="FixComposer" Classes="fixComposer">
             <StackPanel Spacing="8">
                 <TextBox x:Name="FixRequest" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}" IsEnabled="{Binding CanAsk}"

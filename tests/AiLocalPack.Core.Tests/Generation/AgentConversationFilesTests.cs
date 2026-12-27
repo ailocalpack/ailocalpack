@@ -87,6 +87,7 @@ public sealed class AgentConversationFilesTests : IDisposable
     [Theory]
     [InlineData("game,screen", true)]
     [InlineData("permission", true)]
+    [InlineData("game,question", true)]
     [InlineData("", false)]
     [InlineData("game,keyboard", false)]
     public void An_offer_of_the_apps_tools_is_read_only_when_every_name_is_known(string text, bool known)

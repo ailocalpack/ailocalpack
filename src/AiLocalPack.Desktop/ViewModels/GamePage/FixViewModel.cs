@@ -241,6 +241,7 @@ public sealed partial class FixViewModel : ObservableObject
     private string? _prefilledFor;
     private FixFeed? _live;
     private int? _liveTurn;
+    private AgentPermissionRequest? _asked;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
@@ -357,11 +358,16 @@ public sealed partial class FixViewModel : ObservableObject
 
     public bool HasPermission => Permission is not null;
 
+    /// <summary>A question only the player can answer; what they write in the composer is the answer while it waits.</summary>
+    public FixQuestionCard? Question { get; private set; }
+
+    public bool HasQuestion => Question is not null;
+
     /// <summary>"Claude Code · usually 2–5 % of a day's limit", or "Claude Code is working on it…".</summary>
     public string CostLine => _localizer.Format(IsRunning ? nameof(Strings.Fix_Working) : nameof(Strings.Fix_Cost), _agentName);
 
     /// <summary>The composer's hint: the first request, after a change, a question or a plan.</summary>
-    public string Placeholder => IsRunning ? _localizer.Format(nameof(Strings.Fix_Placeholder_Running), _agentName) : _localizer[_view?.State.Turns.LastOrDefault() switch
+    public string Placeholder => HasQuestion ? _localizer[nameof(Strings.Fix_Placeholder_Answer)] : IsRunning ? _localizer.Format(nameof(Strings.Fix_Placeholder_Running), _agentName) : _localizer[_view?.State.Turns.LastOrDefault() switch
     {
         { Plan.State: FixPlanState.Waiting } => nameof(Strings.Fix_Placeholder_Plan),
         { Choices.Count: > 0 } => nameof(Strings.Fix_Placeholder_Answer),
@@ -452,6 +458,9 @@ public sealed partial class FixViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(Permission));
             OnPropertyChanged(nameof(HasPermission));
+            OnPropertyChanged(nameof(Question));
+            OnPropertyChanged(nameof(HasQuestion));
+            OnPropertyChanged(nameof(Placeholder));
         }
     }
 
@@ -475,12 +484,14 @@ public sealed partial class FixViewModel : ObservableObject
             _live.Sync(live.Activity, running: true);
         }
 
-        if (live?.Permission?.Id == Permission?.Id)
+        if (live?.Permission?.Id == _asked?.Id)
         {
             return false;
         }
 
-        Permission = live?.Permission is { } request ? Card(request) : null;
+        _asked = live?.Permission;
+        Permission = _asked is { Ask: { } ask } ? Card(_asked, ask) : null;
+        Question = _asked is { Question: { } question } ? Card(_asked, question) : null;
         return true;
     }
 
@@ -490,20 +501,26 @@ public sealed partial class FixViewModel : ObservableObject
         Title = title,
     };
 
-    private FixPermissionCard Card(AgentPermissionRequest request)
+    private FixQuestionCard Card(AgentPermissionRequest request, AgentQuestion question) =>
+        new(request.Id, _localizer.Format(nameof(Strings.Fix_Question_Title), _agentName), question.Text,
+            [.. question.Choices.Select(c => new FixQuestionChoice(c, new RelayCommand(() => _fixes.Answer(request, c))))],
+            new RelayCommand(() => _fixes.Answer(request, words: null)));
+
+    private FixPermissionCard Card(AgentPermissionRequest request, AgentPermissionAsk ask)
     {
-        var (title, note, icon) = request.Ask.Kind switch
+        var (title, note, icon) = ask.Kind switch
         {
             AgentPermissionKind.Game => (nameof(Strings.Fix_Permission_Game), nameof(Strings.Fix_Permission_Game_Note), "IconGamepad"),
             AgentPermissionKind.Screen => (nameof(Strings.Fix_Permission_Screen), nameof(Strings.Fix_Permission_Screen_Note), "IconEye"),
             AgentPermissionKind.Web => (nameof(Strings.Fix_Permission_Web), nameof(Strings.Fix_Permission_Web_Note), "IconGlobe"),
             AgentPermissionKind.Command => (nameof(Strings.Fix_Permission_Command), nameof(Strings.Fix_Permission_Command_Note), "IconTerminal"),
             AgentPermissionKind.File => (nameof(Strings.Fix_Permission_File), nameof(Strings.Fix_Permission_File_Note), "IconPencil"),
+            AgentPermissionKind.MoreGame => (nameof(Strings.Fix_Permission_MoreGame), nameof(Strings.Fix_Permission_MoreGame_Note), "IconGamepad"),
             _ => (nameof(Strings.Fix_Permission_Tool), null, "IconShield"),
         };
         RelayCommand Say(AgentPermissionAnswer answer) => new(() => _fixes.Answer(request, answer));
-        return new FixPermissionCard(request.Id, _localizer.Format(title, _agentName), request.Ask.Detail, note is null ? string.Empty : _localizer.Format(note, _agentName), icon,
-            request.Ask.CanRemember, Say(AgentPermissionAnswer.Once), Say(AgentPermissionAnswer.Conversation), Say(AgentPermissionAnswer.Deny));
+        return new FixPermissionCard(request.Id, _localizer.Format(title, _agentName), ask.Detail, note is null ? string.Empty : _localizer.Format(note, _agentName), icon,
+            ask.CanRemember, Say(AgentPermissionAnswer.Once), Say(AgentPermissionAnswer.Conversation), Say(AgentPermissionAnswer.Deny));
     }
 
     /// <summary>What was written while a turn ran that then stopped, failed or left a plan: back in the composer.</summary>
@@ -624,6 +641,14 @@ public sealed partial class FixViewModel : ObservableObject
     private async Task SendAsync()
     {
         var text = Text.Trim();
+        if (_asked is { Question: not null } asked)
+        {
+            // The attachments stay for the next request: an answer is only words.
+            Text = string.Empty;
+            _fixes.Answer(asked, text);
+            return;
+        }
+
         var attachments = Attachments.Select(a => a.Attachment).ToList();
         if (attachments.All(a => a.Kind != FixAttachmentKind.DraftChanges))
         {

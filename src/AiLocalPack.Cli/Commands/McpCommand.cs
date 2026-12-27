@@ -21,7 +21,7 @@ internal static class McpCommand
         var lang = new Option<string?>("--lang") { Description = "Language tag of the translation (default: the stored strings' language)." };
         var tool = new Option<string?>("--tool") { Description = "What reads the game: a toolkit tool or agent-script (default: the detected engine's tool)." };
         var testRuns = new Option<string?>("--test-runs") { Description = "Offer test_run, at most this many times; the app that started the agent answers." };
-        var appTools = new Option<string?>("--app-tools") { Description = "What the app that started the agent does for it: a list of game, screen, permission." };
+        var appTools = new Option<string?>("--app-tools") { Description = "What the app that started the agent does for it: a list of game, screen, permission, question." };
         var command = new Command("mcp", "Serve the toolkit to an agent as an MCP server (stdio), confined to one game folder, which it only reads.")
         {
             root, job, lang, tool, testRuns, appTools,

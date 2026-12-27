@@ -1,6 +1,7 @@
 using AiLocalPack.Core.Background;
 using AiLocalPack.Core.Settings;
 using AiLocalPack.Core.Steam;
+using AiLocalPack.Core.Storage;
 using AiLocalPack.Desktop.Library;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -29,6 +30,7 @@ public sealed class BackgroundChecks : IDisposable
     private readonly AutostartTarget _target;
     private readonly SteamManifestWatcher _watcher;
     private readonly TimeProvider _time;
+    private readonly AppPaths? _paths;
     private readonly ILogger _logger;
     private readonly CancellationTokenSource _stop = new();
     private readonly Lock _lock = new();
@@ -42,7 +44,8 @@ public sealed class BackgroundChecks : IDisposable
         AutostartTarget target,
         SteamManifestWatcher watcher,
         TimeProvider time,
-        ILogger<BackgroundChecks>? logger = null)
+        ILogger<BackgroundChecks>? logger = null,
+        AppPaths? paths = null)
     {
         _settings = settings;
         _library = library;
@@ -50,6 +53,7 @@ public sealed class BackgroundChecks : IDisposable
         _target = target;
         _watcher = watcher;
         _time = time;
+        _paths = paths;
         _logger = logger ?? NullLogger<BackgroundChecks>.Instance;
         Scheduler = new RecheckScheduler(time, _ => CheckNowAsync());
     }
@@ -156,7 +160,8 @@ public sealed class BackgroundChecks : IDisposable
             using var timer = new PeriodicTimer(TickInterval, _time);
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
             {
-                if (IsOn)
+                // Starting a game rewrites its Steam manifest: while a test run or the agent has it open, the check waits.
+                if (IsOn && !(_paths is not null && File.Exists(_paths.TrialJournal)))
                 {
                     await Scheduler.TickAsync(cancellationToken).ConfigureAwait(false);
                 }

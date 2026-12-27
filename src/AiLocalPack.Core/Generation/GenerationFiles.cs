@@ -131,6 +131,9 @@ public sealed class GenerationFiles
     /// <summary>The agent's extract and rebuild code.</summary>
     public string AgentScriptsFolder => Path.Combine(AgentFolder, "scripts");
 
+    /// <summary>The scripts as a stopped or failed fix left them (the job's own are put back), for the next request to go on from.</summary>
+    public string AgentUnfinishedFolder => Path.Combine(AgentFolder, "unfinished");
+
     /// <summary>
     /// The job's reference packs (decided 2026-11-16): <c>refs.json</c> (their order and whether each was made for the
     /// game's build), and per pack <c>&lt;language&gt;/&lt;pack id&gt;/manifest.json</c> + <c>strings.json.gz</c> (none for a patch pack).

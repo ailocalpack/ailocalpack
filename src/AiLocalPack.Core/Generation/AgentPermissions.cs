@@ -25,6 +25,9 @@ public enum AgentPermissionKind
 
     /// <summary>Any other tool of the agent.</summary>
     Other,
+
+    /// <summary>Opening the game again after the openings a request has by itself are used up.</summary>
+    MoreGame,
 }
 
 /// <summary>One question to the player.</summary>
@@ -32,10 +35,10 @@ public enum AgentPermissionKind
 public sealed record AgentPermissionAsk(AgentPermissionKind Kind, string Detail)
 {
     /// <summary>
-    /// Whether "for this conversation" is offered: not for changing files outside the agent's folder and for tools the app
-    /// doesn't know, which are asked about each time.
+    /// Whether "for this conversation" is offered: not for changing files outside the agent's folder, for tools the app
+    /// doesn't know and for more openings of the game, which are asked about each time.
     /// </summary>
-    public bool CanRemember => Kind is not (AgentPermissionKind.File or AgentPermissionKind.Other);
+    public bool CanRemember => Kind is not (AgentPermissionKind.File or AgentPermissionKind.Other or AgentPermissionKind.MoreGame);
 }
 
 public enum AgentPermissionAnswer
@@ -50,11 +53,18 @@ public enum AgentPermissionAnswer
     Conversation,
 }
 
+/// <summary>A question only the player can answer (a key of the game, how to reach a scene), asked while the agent works.</summary>
+/// <param name="Choices">Short answers to pick from; empty = the player writes one. Another answer can always be written.</param>
+public sealed record AgentQuestion(string Text, IReadOnlyList<string> Choices);
+
 /// <summary>Asks the player (a card in the conversation, the CLI's prompt).</summary>
 public interface IAgentPermissions
 {
     /// <summary>Waits for the player's answer; <paramref name="cancellationToken"/> fires when the agent was stopped.</summary>
     Task<AgentPermissionAnswer> AskAsync(GameId game, string job, AgentPermissionAsk ask, CancellationToken cancellationToken);
+
+    /// <summary>Waits for the player's words; <c>null</c> = they don't know or don't want to answer.</summary>
+    Task<string?> QuestionAsync(GameId game, string job, AgentQuestion question, CancellationToken cancellationToken);
 }
 
 /// <summary>

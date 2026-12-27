@@ -62,6 +62,54 @@ public sealed partial class FixWithAiTests
     }
 
     [Fact]
+    public async Task Words_sent_while_the_agent_asks_are_the_answer_and_no_new_request()
+    {
+        // Arrange
+        var (bed, fix) = await WorkingAsync();
+        using var _bed = bed;
+        var job = Fixes(bed).Entries[0].Job.Id;
+        var asked = bed.Services.GetRequiredService<AgentPermissionDesk>()
+            .QuestionAsync(InstallBed.Alpha, job, new AgentQuestion("Which key skips cutscenes?", ["Escape"]), TestContext.Current.CancellationToken);
+        await Until(() => fix.HasQuestion);
+        fix.Text = "Backspace";
+
+        // Act
+        await fix.SendCommand.ExecuteAsync(null);
+
+        // Assert
+        (await asked, fix.HasQuestion, fix.HasPermission, fix.Text, Fixes(bed).Requests.Count).Should().Be(("Backspace", false, false, string.Empty, 1));
+        Fixes(bed).Release();
+    }
+
+    [Fact]
+    public async Task The_agents_question_is_drawn_with_its_choices()
+    {
+        // Arrange
+        var (bed, fix) = await WorkingAsync();
+        using var _bed = bed;
+        var job = Fixes(bed).Entries[0].Job.Id;
+        var asked = bed.Services.GetRequiredService<AgentPermissionDesk>()
+            .QuestionAsync(InstallBed.Alpha, job, new AgentQuestion("Which key skips cutscenes?", ["Escape", "Backspace"]), TestContext.Current.CancellationToken);
+        await Until(() => fix.HasQuestion);
+        (string? Text, int Choices) drawn = default;
+
+        // Act
+        await HeadlessUi.RunAsync(() =>
+        {
+            var (window, _) = GenerationResultViewTests.Open(bed, GamePageTab.Generation);
+            T Named<T>(string name) where T : Control => window.GetVisualDescendants().OfType<T>().First(c => c.Name == name && c.IsEffectivelyVisible);
+            drawn = (Named<SelectableTextBlock>("FixQuestionText").Text, Named<ItemsControl>("FixQuestionChoices").ItemCount);
+            window.Close();
+        });
+
+        // Assert
+        drawn.Should().Be(("Which key skips cutscenes?", 2));
+        fix.Question!.Choices[1].PickCommand.Execute(null);
+        (await asked).Should().Be("Backspace");
+        Fixes(bed).Release();
+    }
+
+    [Fact]
     public async Task The_agents_question_is_a_decision_until_it_is_answered()
     {
         // Arrange

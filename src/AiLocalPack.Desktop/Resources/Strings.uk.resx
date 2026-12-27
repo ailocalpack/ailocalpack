@@ -5434,6 +5434,30 @@
   <data name="Fix_Permission_Name_Tool" xml:space="preserve">
     <value>використати інший інструмент</value>
   </data>
+  <data name="Fix_Permission_MoreGame" xml:space="preserve">
+    <value>{0} хоче ще раз відкрити гру</value>
+  </data>
+  <data name="Fix_Permission_MoreGame_Note" xml:space="preserve">
+    <value>Агент уже кілька разів відкривав гру за цим запитом. Якщо дозволити, він зможе відкрити її ще щонайбільше двічі. Якщо ні, він завершить із тим, що знає, і розповість, що лишилося нерозв’язаним.</value>
+  </data>
+  <data name="Fix_Permission_Name_MoreGame" xml:space="preserve">
+    <value>ще раз відкрити гру</value>
+  </data>
+  <data name="Fix_Question_Title" xml:space="preserve">
+    <value>{0} запитує</value>
+  </data>
+  <data name="Fix_Question_Note" xml:space="preserve">
+    <value>Виберіть відповідь або напишіть свою нижче. Агент чекає на вас.</value>
+  </data>
+  <data name="Fix_Question_Skip" xml:space="preserve">
+    <value>Не знаю</value>
+  </data>
+  <data name="Fix_Question_Answered" xml:space="preserve">
+    <value>Ви відповіли: {0}</value>
+  </data>
+  <data name="Fix_Question_Skipped" xml:space="preserve">
+    <value>Ви не відповіли</value>
+  </data>
   <data name="Fix_Feed_Show" xml:space="preserve">
     <value>Що зробив агент ({0})</value>
   </data>
@@ -5474,7 +5498,7 @@
     <value>Відкрив вебсторінку</value>
   </data>
   <data name="Activity_Event_AgentAsks" xml:space="preserve">
-    <value>Агент просить дозволу</value>
+    <value>Агент запитує вас</value>
   </data>
   <data name="Activity_Detail_AgentAsks" xml:space="preserve">
     <value>Він чекає на відповідь у «Створити з ШІ»</value>

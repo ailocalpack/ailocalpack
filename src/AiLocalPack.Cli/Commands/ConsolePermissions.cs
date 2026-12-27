@@ -40,6 +40,7 @@ internal sealed class ConsolePermissions(IReadOnlySet<AgentPermissionKind> allow
             AgentPermissionKind.Web => "use the web",
             AgentPermissionKind.Command => "run a command on this computer, without a sandbox",
             AgentPermissionKind.File => "change a file outside its folder",
+            AgentPermissionKind.MoreGame => "open the game again (it used up the openings one request has)",
             _ => "use another tool",
         } + (ask.Detail.Length > 0 ? ":" : "."));
         if (ask.Detail.Length > 0)
@@ -55,5 +56,26 @@ internal sealed class ConsolePermissions(IReadOnlySet<AgentPermissionKind> allow
             "a" when ask.CanRemember => AgentPermissionAnswer.Conversation,
             _ => AgentPermissionAnswer.Deny,
         };
+    }
+
+    public async Task<string?> QuestionAsync(GameId game, string job, AgentQuestion question, CancellationToken cancellationToken)
+    {
+        if (input is null)
+        {
+            return null;
+        }
+
+        output.WriteLine();
+        output.WriteLine("The agent asks: " + question.Text);
+        for (var i = 0; i < question.Choices.Count; i++)
+        {
+            output.WriteLine($"  {i + 1}. {question.Choices[i]}");
+        }
+
+        output.Write(question.Choices.Count > 0 ? "A number or your own answer (empty = I don't know): " : "Your answer (empty = I don't know): ");
+        var answer = (await Task.Run(input.ReadLine, CancellationToken.None).WaitAsync(cancellationToken).ConfigureAwait(false))?.Trim();
+        return int.TryParse(answer, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) && number >= 1 && number <= question.Choices.Count
+            ? question.Choices[number - 1]
+            : answer is { Length: > 0 } ? answer : null;
     }
 }

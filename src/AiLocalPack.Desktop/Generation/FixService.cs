@@ -145,6 +145,13 @@ public sealed class FixService : IDisposable
         _desk.Answer(request.Id, answer);
     }
 
+    /// <summary>The player's words to the agent's question; <c>null</c> = they don't know.</summary>
+    public void Answer(AgentPermissionRequest request, string? words)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        _desk.Answer(request.Id, words);
+    }
+
     /// <summary>
     /// Keeps a request written while <paramref name="job"/>'s agent works until its turn ends; <c>false</c> when it
     /// doesn't work any more (the request is sent as usual then).

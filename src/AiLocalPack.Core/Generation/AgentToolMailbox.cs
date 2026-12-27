@@ -114,23 +114,24 @@ public sealed class AgentToolMailbox(string jobFolder)
 [JsonSerializable(typeof(AgentToolReply))]
 internal sealed partial class AgentToolMailboxJson : JsonSerializerContext;
 
-/// <summary>Which of the app's tools a run offers (the server's <c>--app-tools game,screen,permission</c>).</summary>
+/// <summary>Which of the app's tools a run offers (the server's <c>--app-tools game,screen,permission,question</c>).</summary>
 /// <param name="Game">Start the game, look at it, press keys in it.</param>
 /// <param name="Screen">A picture of the whole screen.</param>
 /// <param name="Permissions">The tool that relays the agent's own permission questions to the player.</param>
-public readonly record struct AgentAppToolsOffer(bool Game, bool Screen, bool Permissions)
+/// <param name="Questions">The tool the agent asks the player a question with while it works.</param>
+public readonly record struct AgentAppToolsOffer(bool Game, bool Screen, bool Permissions, bool Questions = false)
 {
     public bool IsEmpty => this == default;
 
     public override string ToString() =>
-        string.Join(',', new[] { Game ? "game" : null, Screen ? "screen" : null, Permissions ? "permission" : null }.OfType<string>());
+        string.Join(',', new[] { Game ? "game" : null, Screen ? "screen" : null, Permissions ? "permission" : null, Questions ? "question" : null }.OfType<string>());
 
     public static bool TryParse(string text, out AgentAppToolsOffer offer)
     {
         ArgumentNullException.ThrowIfNull(text);
         var names = text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        offer = new AgentAppToolsOffer(names.Contains("game"), names.Contains("screen"), names.Contains("permission"));
-        return names.Length > 0 && names.All(n => n is "game" or "screen" or "permission");
+        offer = new AgentAppToolsOffer(names.Contains("game"), names.Contains("screen"), names.Contains("permission"), names.Contains("question"));
+        return names.Length > 0 && names.All(n => n is "game" or "screen" or "permission" or "question");
     }
 }
 
@@ -140,7 +141,8 @@ public readonly record struct AgentAppToolsOffer(bool Game, bool Screen, bool Pe
 /// <param name="Program">Another program of the game folder than its main one (relative path; <c>direct</c> only).</param>
 /// <param name="Arguments">Command-line arguments (<c>direct</c> only).</param>
 /// <param name="WaitSeconds">At most this long until the first picture; <c>null</c> = until it has loaded.</param>
-public sealed record GameStartAsk(bool Translated = true, string? Via = null, string? Program = null, IReadOnlyList<string>? Arguments = null, int? WaitSeconds = null);
+/// <param name="Goal">What this opening is to find out; the player reads it.</param>
+public sealed record GameStartAsk(bool Translated = true, string? Via = null, string? Program = null, IReadOnlyList<string>? Arguments = null, int? WaitSeconds = null, string? Goal = null);
 
 /// <summary>One thing to do in the game's window.</summary>
 /// <param name="Do"><c>key</c>, <c>type</c>, <c>click</c>, <c>move</c>, <c>drag</c>, <c>scroll</c> or <c>wait</c>.</param>

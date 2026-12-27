@@ -22,12 +22,15 @@ public enum FixActivityKind
 
     /// <summary>The agent shortened the conversation so far to a summary.</summary>
     Compacted,
+
+    /// <summary>The agent asked the player something: <see cref="FixActivity.Text"/> is the question, <see cref="FixActivity.Detail"/> the answer.</summary>
+    Question,
 }
 
 /// <summary>One entry of what the agent did in a turn, in order.</summary>
 /// <param name="Detail">What a step was about, or what was asked permission for.</param>
 /// <param name="Picture">The picture's file (<see cref="FixActivityKind.Picture"/>), in the job's <c>fix/pictures/</c>.</param>
-/// <param name="Refused">A permission the player didn't give.</param>
+/// <param name="Refused">A permission the player didn't give, or a question they didn't answer.</param>
 public sealed record FixActivity(FixActivityKind Kind, string Text, string? Detail = null, string? Picture = null, bool Refused = false);
 
 /// <summary>

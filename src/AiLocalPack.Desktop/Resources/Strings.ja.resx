@@ -5170,6 +5170,30 @@
   <data name="Fix_Permission_Name_Tool" xml:space="preserve">
     <value>別のツールの利用</value>
   </data>
+  <data name="Fix_Permission_MoreGame" xml:space="preserve">
+    <value>{0} がゲームをもう一度開こうとしています</value>
+  </data>
+  <data name="Fix_Permission_MoreGame_Note" xml:space="preserve">
+    <value>エージェントはこの依頼ですでに何度かゲームを開いています。許可すると、あと 2 回まで開けます。許可しない場合は、分かっている範囲で作業を終え、残っている問題をお知らせします。</value>
+  </data>
+  <data name="Fix_Permission_Name_MoreGame" xml:space="preserve">
+    <value>ゲームをもう一度開く</value>
+  </data>
+  <data name="Fix_Question_Title" xml:space="preserve">
+    <value>{0} からの質問</value>
+  </data>
+  <data name="Fix_Question_Note" xml:space="preserve">
+    <value>回答を選ぶか、下に自分で書いてください。エージェントが待っています。</value>
+  </data>
+  <data name="Fix_Question_Skip" xml:space="preserve">
+    <value>わからない</value>
+  </data>
+  <data name="Fix_Question_Answered" xml:space="preserve">
+    <value>回答しました: {0}</value>
+  </data>
+  <data name="Fix_Question_Skipped" xml:space="preserve">
+    <value>回答しませんでした</value>
+  </data>
   <data name="Fix_Feed_Show" xml:space="preserve">
     <value>エージェントの作業 ({0})</value>
   </data>
@@ -5210,7 +5234,7 @@
     <value>ウェブページを開いた</value>
   </data>
   <data name="Activity_Event_AgentAsks" xml:space="preserve">
-    <value>エージェントが許可を求めています</value>
+    <value>エージェントから確認があります</value>
   </data>
   <data name="Activity_Detail_AgentAsks" xml:space="preserve">
     <value>「AI で作成」で回答を待っています</value>

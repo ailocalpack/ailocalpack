@@ -210,7 +210,8 @@ public static class FixPrompt
     /// What the app and the player did since the agent's last reply, for a session that remembers the rest: its change
     /// built (or undone), its plan applied or not, another draft made current.
     /// </summary>
-    public static string Since(IReadOnlyList<FixTurn> earlier, int draft)
+    /// <param name="unfinished">The interrupted run's scripts are in the workspace's <c>unfinished/</c>.</param>
+    public static string Since(IReadOnlyList<FixTurn> earlier, int draft, bool unfinished = false)
     {
         ArgumentNullException.ThrowIfNull(earlier);
         const string undone = "everything you changed in it was undone, so strings, glossary and scripts are as before it.";
@@ -232,6 +233,10 @@ public static class FixPrompt
                 FixTurnOutcome.Stopped => $"The player stopped your last run: {undone}",
                 _ => string.Empty,
             });
+            if (unfinished && last.Outcome is (FixTurnOutcome.Failed or FixTurnOutcome.Stopped))
+            {
+                said.Add("Your scripts as that run left them are in `unfinished/` in your workspace: take over what was right instead of working it out again.");
+            }
         }
 
         if (earlier.LastOrDefault(t => t.Change is not null)?.Change is { } newest && newest.Draft != draft)
@@ -397,13 +402,13 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         // With somebody to ask, the agent gets what it has in its own app: files, commands and the web, each beyond its
         // folder asked about. An agent that can't ask keeps to the tools it is given.
         var asks = permissions is not null && abilities is { BuiltinTools: true, RelaysPermissions: true };
-        var offer = new AgentAppToolsOffer(Game: games is not null, Screen: games is not null, Permissions: asks);
+        var offer = new AgentAppToolsOffer(Game: games is not null, Screen: games is not null, Permissions: asks, Questions: permissions is not null);
         var next = PromptValues.FixNext(
             pack.Report.DraftNumber,
             text,
             FixPrompt.Attachments(shared.Attachments, Context(pack, source, context.Files)),
-            FixPrompt.Since([.. state.Turns.Where(t => t.Id < player.Id)], pack.Report.DraftNumber));
-        var system = new AgentSystemPrompt(PromptTemplate.SystemFix, PromptValues.SystemFix(game.Name, entry.Job.Language, scripts ? context.GameFolder : null, games is not null, asks));
+            FixPrompt.Since([.. state.Turns.Where(t => t.Id < player.Id)], pack.Report.DraftNumber, scripts && Directory.Exists(context.Files.AgentUnfinishedFolder)));
+        var system = new AgentSystemPrompt(PromptTemplate.SystemFix, PromptValues.SystemFix(game.Name, entry.Job.Language, scripts ? context.GameFolder : null, games is not null, asks, permissions is not null));
         var extras = new AgentRunExtras(system, activity.On, "fix", testRuns is null ? null : FixTestRuns.MaxRuns,
             new AgentConversationRun(PromptTemplate.FixNext, next, player.Id, pack.Report.DraftNumber), offer);
 
@@ -419,6 +424,7 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         if (play is not null && host is not null)
         {
             host.IsPlaying = () => play.IsPlaying;
+            host.Openings = play.Openings;
         }
 
         play?.Clean();
@@ -433,6 +439,7 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         }
         catch (OperationCanceledException)
         {
+            KeepUnfinished(context, scripts, scriptsBefore);
             PutBack(fix, context.Files);
             activity.Write(entry.Folder, null);
             Finish(fix, state, new FixTurn(turnId, FixTurnKind.Agent, time.GetUtcNow(), string.Empty, [], activity.Steps, [], FixTurnOutcome.Stopped));
@@ -450,6 +457,11 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         activity.Write(entry.Folder, run.Reply);
         var steps = activity.Steps.ToList();
         var model = PipelineProgressFile.Read(context.Files).Agent?.Model;
+        if (run.Stop is not null)
+        {
+            KeepUnfinished(context, scripts, scriptsBefore);
+        }
+
         if (run.Stop is GenerationStepResult.Failed failed)
         {
             PutBack(fix, context.Files);
@@ -463,6 +475,7 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
             return Finish(fix, state, Failed(turnId, steps, $"{agent.DisplayName}'s usage limit was reached.{reset}") with { Model = model });
         }
 
+        DropUnfinished(context);
         var (reply, choices) = FixPrompt.SplitChoices(run.Reply);
         var diff = Diff(fix.BeforeFolder, context.Files, source);
         var scriptsChanged = scripts && Fingerprint(context.Files) != scriptsBefore;
@@ -596,7 +609,9 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
 
         try
         {
-            FixJobState.Restore(fix.BeforeFolder, new GenerationFiles(entry.Folder));
+            var context = new GenerationStepContext(entry, time);
+            KeepUnfinished(context, scripts: true, FolderCopy.Fingerprint(Path.Combine(fix.BeforeFolder, "scripts")));
+            FixJobState.Restore(fix.BeforeFolder, context.Files);
             FolderCopy.Delete(fix.BeforeFolder);
             var state = fix.Read();
             if (state.Turns.LastOrDefault() is { Kind: FixTurnKind.Player })
@@ -647,6 +662,7 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         }
         catch (OperationCanceledException)
         {
+            KeepUnfinished(context, scriptsChanged, null);
             PutBack(fix, context.Files, pack, current);
             Finish(fix, state, turn with { Steps = [.. steps], Outcome = keepPlan ? turn.Outcome : FixTurnOutcome.Stopped, Problem = keepPlan ? "Stopped while building; nothing changed." : null });
             throw;
@@ -665,6 +681,7 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
                 GenerationStepResult.LimitReached => $"{agent.DisplayName}'s usage limit was reached while rebuilding.",
                 _ => "The build stopped.",
             };
+            KeepUnfinished(context, scriptsChanged, null);
             PutBack(fix, context.Files, pack, current);
             return Finish(fix, state, turn with { Steps = [.. steps], Outcome = FixTurnOutcome.Failed, Problem = message });
         }
@@ -713,6 +730,40 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         else
         {
             FolderCopy.Replace(fix.BeforeFolder, fix.DraftJobFolder(current));
+        }
+    }
+
+    /// <summary>
+    /// Copies the scripts an interrupted run changed to <c>agent/unfinished/</c> before the job gets its own back, so the
+    /// next request goes on from them instead of finding everything out again. Best effort.
+    /// </summary>
+    private static void KeepUnfinished(GenerationStepContext context, bool scripts, string? before)
+    {
+        if (!scripts || Fingerprint(context.Files) == before)
+        {
+            return;
+        }
+
+        try
+        {
+            FolderCopy.Replace(context.Files.AgentScriptsFolder, context.Files.AgentUnfinishedFolder);
+            context.Log("Fix: the scripts of the interrupted run are kept in agent/unfinished/.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            context.Log($"Fix: the scripts of the interrupted run can't be kept: {e.Message}");
+        }
+    }
+
+    private static void DropUnfinished(GenerationStepContext context)
+    {
+        try
+        {
+            FolderCopy.Delete(context.Files.AgentUnfinishedFolder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            context.Log($"Fix: {context.Files.AgentUnfinishedFolder} can't be removed: {e.Message}");
         }
     }
 

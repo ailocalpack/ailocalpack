@@ -5434,6 +5434,30 @@
   <data name="Fix_Permission_Name_Tool" xml:space="preserve">
     <value>использовать другой инструмент</value>
   </data>
+  <data name="Fix_Permission_MoreGame" xml:space="preserve">
+    <value>{0} хочет ещё раз открыть игру</value>
+  </data>
+  <data name="Fix_Permission_MoreGame_Note" xml:space="preserve">
+    <value>Агент уже несколько раз открывал игру по этому запросу. Если разрешить, он сможет открыть её ещё не больше двух раз. Если нет, он закончит с тем, что знает, и расскажет, что осталось нерешённым.</value>
+  </data>
+  <data name="Fix_Permission_Name_MoreGame" xml:space="preserve">
+    <value>ещё раз открыть игру</value>
+  </data>
+  <data name="Fix_Question_Title" xml:space="preserve">
+    <value>{0} спрашивает</value>
+  </data>
+  <data name="Fix_Question_Note" xml:space="preserve">
+    <value>Выберите ответ или напишите свой ниже. Агент ждёт вас.</value>
+  </data>
+  <data name="Fix_Question_Skip" xml:space="preserve">
+    <value>Не знаю</value>
+  </data>
+  <data name="Fix_Question_Answered" xml:space="preserve">
+    <value>Вы ответили: {0}</value>
+  </data>
+  <data name="Fix_Question_Skipped" xml:space="preserve">
+    <value>Вы не ответили</value>
+  </data>
   <data name="Fix_Feed_Show" xml:space="preserve">
     <value>Что сделал агент ({0})</value>
   </data>
@@ -5474,7 +5498,7 @@
     <value>Открыл веб-страницу</value>
   </data>
   <data name="Activity_Event_AgentAsks" xml:space="preserve">
-    <value>Агент просит разрешения</value>
+    <value>Агент спрашивает вас</value>
   </data>
   <data name="Activity_Detail_AgentAsks" xml:space="preserve">
     <value>Он ждёт ответа в «Создать с ИИ»</value>
