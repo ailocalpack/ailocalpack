@@ -178,7 +178,8 @@ jobs:
         shell: bash
         run: |
           dir="$RUNNER_TEMP/smoke"; mkdir -p "$dir"
-          unzip -q "$RUNNER_TEMP/releases/$PACK_ID-$CHANNEL-Portable.zip" -d "$dir"
+          # Windows' own tar reads ZIP files; the runners' Git Bash has no unzip.
+          "$SYSTEMROOT/System32/tar.exe" -xf "$RUNNER_TEMP/releases/$PACK_ID-$CHANNEL-Portable.zip" -C "$dir"
           # The portable root's AiLocalPack.exe only starts current/AiLocalPack.exe and exits; run the app itself.
           "$dir/current/AiLocalPack.exe" --smoke-test | tee "$RUNNER_TEMP/smoke.txt"
           grep -qx "version: $VERSION (Portable)" "$RUNNER_TEMP/smoke.txt"
