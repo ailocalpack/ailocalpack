@@ -200,6 +200,18 @@ public sealed record FixDraftPill(string Text, bool IsOk, bool IsNew)
     public bool IsMuted => !IsOk && !IsNew;
 }
 
+/// <summary>What is left of one usage window of the agent's subscription, under the composer.</summary>
+/// <param name="Text">"5 h: 58% left".</param>
+/// <param name="Left">Percent left: the bar.</param>
+/// <param name="Tip">When it resets and when the agent reported it.</param>
+public sealed record FixLimit(string Text, int Left, string Tip)
+{
+    /// <summary>From here down the bar warns.</summary>
+    public const int LowPercent = 10;
+
+    public bool IsLow => Left <= LowPercent;
+}
+
 /// <summary>A row of the Drafts menu.</summary>
 public sealed record FixDraftRow(
     string Name,
@@ -233,6 +245,8 @@ public sealed partial class FixViewModel : ObservableObject
     private readonly Action<LocalPack> _publish;
     private readonly string _agentName;
     private readonly string _job;
+    private readonly string _agent;
+    private readonly TimeProvider _time;
     private FixView? _view;
     private FixFeed? _live;
     private int? _liveTurn;
@@ -245,7 +259,7 @@ public sealed partial class FixViewModel : ObservableObject
     [ObservableProperty]
     private bool _isDraftsOpen;
 
-    public FixViewModel(Game game, FixService fixes, InstallFlow install, LocalPacks localPacks, Localizer localizer, IFilePicker? picker, IDialogService dialogs, Action<LocalPack> publish, string agentName, string job)
+    public FixViewModel(Game game, FixService fixes, InstallFlow install, LocalPacks localPacks, Localizer localizer, IFilePicker? picker, IDialogService dialogs, Action<LocalPack> publish, string agentName, string job, string agent, TimeProvider time)
     {
         _game = game;
         _fixes = fixes;
@@ -257,6 +271,8 @@ public sealed partial class FixViewModel : ObservableObject
         _publish = publish;
         _agentName = agentName;
         _job = job;
+        _agent = agent;
+        _time = time;
         // It runs until the turn ends; meanwhile the player can still send a message that waits, or answer the agent.
         SendCommand = new AsyncRelayCommand(SendAsync, () => CanSend, AsyncRelayCommandOptions.AllowConcurrentExecutions);
         StopCommand = new RelayCommand(() => { if (IsRunning) { _fixes.Stop(_game.Id); } }, () => IsRunning);
@@ -360,6 +376,43 @@ public sealed partial class FixViewModel : ObservableObject
     /// <summary>"Claude Code · usually 2–5 % of a day's limit", or "Claude Code is working on it…".</summary>
     public string CostLine => _localizer.Format(IsRunning ? nameof(Strings.Fix_Working) : nameof(Strings.Fix_Cost), _agentName);
 
+    /// <summary>What is left of the agent's subscription, whichever job it was last reported in; empty when the agent doesn't say.</summary>
+    public IReadOnlyList<FixLimit> Limits { get; private set; } = [];
+
+    public bool HasLimits => Limits.Count > 0;
+
+    /// <summary>The agent reported its limits, or one was reset.</summary>
+    public void RefreshLimits()
+    {
+        var next = BuildLimits();
+        if (!next.SequenceEqual(Limits))
+        {
+            Limits = next;
+            OnPropertyChanged(nameof(Limits));
+            OnPropertyChanged(nameof(HasLimits));
+        }
+    }
+
+    private List<FixLimit> BuildLimits()
+    {
+        var readings = _fixes.LimitsOf(_agent);
+        var known = readings.Where(r => r.Window is "five_hour" or "seven_day").ToList();
+        return [.. (known.Count > 0 ? known : readings.Take(1)).Select(r =>
+        {
+            var left = 100 - (int)Math.Round(r.Used * 100);
+            var text = _localizer.Format(r.Window switch
+            {
+                "five_hour" => nameof(Strings.Fix_Limit_FiveHour),
+                "seven_day" => nameof(Strings.Fix_Limit_SevenDay),
+                _ => nameof(Strings.Fix_Limit_Window),
+            }, left);
+            var asOf = _localizer.Format(nameof(Strings.Fix_Limit_AsOf), GenerationTexts.ClockTime(r.At, _time, _localizer));
+            return new FixLimit(text, left, r.ResetsAt is { } at
+                ? _localizer.Format(nameof(Strings.Gen_Limit_Resets), GenerationTexts.ClockTime(at, _time, _localizer)) + Environment.NewLine + asOf
+                : asOf);
+        })];
+    }
+
     /// <summary>The composer's hint: the first request, after a change, a question or a plan.</summary>
     public string Placeholder => HasQuestion ? _localizer[nameof(Strings.Fix_Placeholder_Answer)] : IsRunning ? _localizer.Format(nameof(Strings.Fix_Placeholder_Running), _agentName) : _localizer[_view?.State.Turns.LastOrDefault() switch
     {
@@ -399,6 +452,7 @@ public sealed partial class FixViewModel : ObservableObject
         _view = _fixes.Of(_game.Id, _job);
         Items.Clear();
         SyncLive();
+        Limits = BuildLimits();
         if (_view is { } view)
         {
             foreach (var item in Thread(view))

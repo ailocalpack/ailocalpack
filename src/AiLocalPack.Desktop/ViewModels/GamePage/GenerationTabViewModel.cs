@@ -314,6 +314,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         {
             _fixes.Changed += OnFixChanged;
             _fixes.Progressed += OnFixProgressed;
+            _fixes.LimitsChanged += OnLimitsChanged;
         }
 
         RefreshRequest();
@@ -382,7 +383,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         }
         else
         {
-            fix = new FixViewModel(_game, _fixes, _install, _localPacks, _localizer, _picker, _dialogs, PublishPack, AgentInfo.Of(conversation.Job.Agent).Name, conversation.Id);
+            fix = new FixViewModel(_game, _fixes, _install, _localPacks, _localizer, _picker, _dialogs, PublishPack, AgentInfo.Of(conversation.Job.Agent).Name, conversation.Id, conversation.Job.Agent, _time);
             _fixByJob[conversation.Id] = fix;
         }
 
@@ -402,6 +403,8 @@ public sealed partial class GenerationTabViewModel : ObservableObject
     private int _progressPosted;
 
     /// <summary>The agent did one more thing: only the running turn's feed follows, many reports in one go.</summary>
+    private void OnLimitsChanged(object? sender, EventArgs e) => _ui.Post(() => Fix?.RefreshLimits());
+
     private void OnFixProgressed(object? sender, GameId game)
     {
         if (game != _game.Id || Interlocked.Exchange(ref _progressPosted, 1) == 1)
@@ -1148,6 +1151,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
         {
             _fixes.Changed -= OnFixChanged;
             _fixes.Progressed -= OnFixProgressed;
+            _fixes.LimitsChanged -= OnLimitsChanged;
         }
 
         _agents.ModelsChanged -= OnModelsChanged;

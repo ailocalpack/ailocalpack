@@ -4470,6 +4470,18 @@
   <data name="Fix_Cost" xml:space="preserve">
     <value>{0} · usually 2–5 % of a day's limit</value>
   </data>
+  <data name="Fix_Limit_FiveHour" xml:space="preserve">
+    <value>5 h: {0}% left</value>
+  </data>
+  <data name="Fix_Limit_SevenDay" xml:space="preserve">
+    <value>7 days: {0}% left</value>
+  </data>
+  <data name="Fix_Limit_Window" xml:space="preserve">
+    <value>Limit: {0}% left</value>
+  </data>
+  <data name="Fix_Limit_AsOf" xml:space="preserve">
+    <value>As the agent reported at {0}</value>
+  </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Logs and screenshots go only to your agent; nothing is published.</value>
   </data>

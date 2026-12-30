@@ -4306,6 +4306,18 @@
   <data name="Fix_Cost" xml:space="preserve">
     <value>{0} · 通常は1日の上限の 2〜5 %</value>
   </data>
+  <data name="Fix_Limit_FiveHour" xml:space="preserve">
+    <value>5 時間: 残り {0}%</value>
+  </data>
+  <data name="Fix_Limit_SevenDay" xml:space="preserve">
+    <value>7 日間: 残り {0}%</value>
+  </data>
+  <data name="Fix_Limit_Window" xml:space="preserve">
+    <value>上限: 残り {0}%</value>
+  </data>
+  <data name="Fix_Limit_AsOf" xml:space="preserve">
+    <value>{0} 時点のエージェントの報告</value>
+  </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>ログとスクリーンショットはあなたのエージェントにだけ送られ、公開はされません。</value>
   </data>

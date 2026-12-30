@@ -4432,6 +4432,18 @@
   <data name="Fix_Cost" xml:space="preserve">
     <value>{0} · meist 2–5 % des Tageslimits</value>
   </data>
+  <data name="Fix_Limit_FiveHour" xml:space="preserve">
+    <value>5 Std.: noch {0} %</value>
+  </data>
+  <data name="Fix_Limit_SevenDay" xml:space="preserve">
+    <value>7 Tage: noch {0} %</value>
+  </data>
+  <data name="Fix_Limit_Window" xml:space="preserve">
+    <value>Limit: noch {0} %</value>
+  </data>
+  <data name="Fix_Limit_AsOf" xml:space="preserve">
+    <value>Laut Agent, Stand {0}</value>
+  </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Logs und Screenshots gehen nur an deinen Agenten; nichts wird veröffentlicht.</value>
   </data>

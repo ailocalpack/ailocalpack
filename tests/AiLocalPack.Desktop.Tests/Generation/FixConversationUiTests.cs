@@ -1,3 +1,4 @@
+using AiLocalPack.Agents;
 using AiLocalPack.Core.Activity;
 using AiLocalPack.Core.Generation;
 using AiLocalPack.Desktop.Generation;
@@ -6,6 +7,7 @@ using AiLocalPack.Desktop.Navigation;
 using AiLocalPack.Desktop.Tests.Install;
 using AiLocalPack.Desktop.ViewModels;
 using AiLocalPack.Desktop.ViewModels.GamePage;
+using AiLocalPack.Pipeline;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -261,6 +263,48 @@ public sealed partial class FixWithAiTests
         // Assert
         fix.SendCommand.CanExecute(null).Should().BeTrue();
         Fixes(bed).Release();
+    }
+
+    [Fact]
+    public async Task What_is_left_of_the_agents_limits_shows_under_the_composer()
+    {
+        // Arrange
+        var (bed, page, clock) = await PlayedAsync();
+        using var _bed = bed;
+        var fix = page.Generation.Fix!;
+        var limits = bed.Services.GetRequiredService<AgentLimits>();
+        var agent = bed.Services.GetRequiredService<GenerationService>().ResultOf(InstallBed.Alpha)!.Job.Agent;
+
+        // Act
+        limits.Report(agent, new AgentLimitStatus(0.13, "seven_day", clock.GetUtcNow().AddDays(3)));
+        limits.Report(agent, new AgentLimitStatus(0.92, "five_hour", clock.GetUtcNow().AddHours(2)));
+
+        // Assert
+        fix.Limits.Select(l => (l.Text, l.Left, l.IsLow)).Should().Equal(("5 h: 8% left", 8, true), ("7 days: 87% left", 87, false));
+        fix.Limits[0].Tip.Should().StartWith("Resets at ~");
+    }
+
+    [Fact]
+    public async Task The_limits_are_drawn_under_the_composer()
+    {
+        // Arrange
+        var (bed, _, clock) = await PlayedAsync();
+        using var _bed = bed;
+        var agent = bed.Services.GetRequiredService<GenerationService>().ResultOf(InstallBed.Alpha)!.Job.Agent;
+        bed.Services.GetRequiredService<AgentLimits>().Report(agent, new AgentLimitStatus(0.42, "five_hour", clock.GetUtcNow().AddHours(2)));
+        (int Count, double Bar) drawn = default;
+
+        // Act
+        await HeadlessUi.RunAsync(() =>
+        {
+            var (window, _) = GenerationResultViewTests.Open(bed, GamePageTab.Generation);
+            var list = window.GetVisualDescendants().OfType<ItemsControl>().First(c => c.Name == "FixLimits" && c.IsEffectivelyVisible);
+            drawn = (list.ItemCount, list.GetVisualDescendants().OfType<ProgressBar>().Single().Value);
+            window.Close();
+        });
+
+        // Assert
+        drawn.Should().Be((1, 58));
     }
 
     [Fact]

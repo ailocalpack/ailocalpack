@@ -148,6 +148,21 @@
             </Viewbox>
             <TextBlock Classes="faint" FontSize="12" Text="{Binding CostLine}" TextWrapping="Wrap" VerticalAlignment="Center" />
         </StackPanel>
+            <!-- What is left of the agent's subscription, as it last reported it (any job) -->
+            <ItemsControl x:Name="FixLimits" ItemsSource="{Binding Limits}" IsVisible="{Binding HasLimits}" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel ItemSpacing="14" LineSpacing="4" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="gp:FixLimit">
+                        <StackPanel Orientation="Horizontal" Spacing="6" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+                            <ProgressBar Classes="genLimit" Classes.reached="{Binding IsLow}" Width="48" MinWidth="48" Minimum="0" Maximum="100" Value="{Binding Left}"
+                                         VerticalAlignment="Center" AutomationProperties.Name="{Binding Text}" AutomationProperties.HelpText="{Binding Tip}" />
+                            <TextBlock Classes="faint" FontSize="12" Text="{Binding Text}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
             <StackPanel Orientation="Horizontal" Spacing="6">
                 <Viewbox Classes="icon" Width="13" Height="13">
                     <Path Classes="icon" Data="{StaticResource IconShield}" Stroke="{DynamicResource AppOkBrush}" />

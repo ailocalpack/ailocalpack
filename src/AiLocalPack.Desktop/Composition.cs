@@ -288,6 +288,7 @@ internal static class Composition
             foreign: new SystemForeignProcesses(),
             input: GameInputs.For(sp.GetRequiredService<OsEnvironment>().Os)));
         services.AddSingleton<AgentPermissionDesk>();
+        services.AddSingleton<AgentLimits>();
         services.AddSingleton(sp => new GameViews(sp.GetRequiredService<AppPaths>()));
         services.AddSingleton<PipelineStagesFactory>();
         services.AddSingleton<IGenerationStagesFactory>(sp => sp.GetRequiredService<PipelineStagesFactory>());

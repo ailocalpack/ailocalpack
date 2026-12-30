@@ -42,6 +42,21 @@ public sealed class PipelineAgentTests : IDisposable
     }
 
     [Fact]
+    public async Task The_limits_the_agent_reports_are_kept_for_the_chat()
+    {
+        // Arrange
+        using var limits = new AgentLimits(Core.Storage.AppPaths.UnderHome(_h.Dir.Combine("home")), _h.Clock);
+        var agent = new ScriptedAgent((_, _, _) => Task.FromResult<IReadOnlyList<AgentEvent>>([new AgentLimitStatus(0.45, "five_hour", null), ScriptedAgent.Done]));
+
+        // Act
+        await new PipelineAgent(agent, StageHarness.Server, limits).RunAsync(
+            _h.Context(GenerationStage.Glossary), PromptTemplate.System, PromptValues.System("Sample Quest", "ru"), "Sample Quest", TestContext.Current.CancellationToken);
+
+        // Assert
+        limits.Of(agent.Id).Select(l => (l.Window, l.Used)).Should().Equal(("five_hour", 0.45));
+    }
+
+    [Fact]
     public async Task The_system_prompt_is_appended()
     {
         // Arrange

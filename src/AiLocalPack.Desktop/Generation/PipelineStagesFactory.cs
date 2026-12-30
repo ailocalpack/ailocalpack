@@ -32,7 +32,8 @@ public sealed class PipelineStagesFactory(
     IGameTestRunner testRunner,
     GameViews views,
     Agents.ILlmHost llms,
-    AgentPermissionDesk permissions) : IGenerationStagesFactory, IFixRunnerFactory
+    AgentPermissionDesk permissions,
+    AgentLimits limits) : IGenerationStagesFactory, IFixRunnerFactory
 {
     public GenerationStages Create(Game game, GenerationJobEntry entry)
     {
@@ -62,6 +63,6 @@ public sealed class PipelineStagesFactory(
         var app = AppLaunch.ForCurrentProcess(environment, Environment.ProcessPath, System.Reflection.Assembly.GetEntryAssembly()?.Location)
             ?? throw new InvalidOperationException("The app's own path is unknown, so the agent can't start its toolkit server.");
         var build = new BuildServices(fonts, localPacks, testRunner, environment, views);
-        return (new PipelineAgent(adapter, ToolkitServerProgram.DesktopApp(app, environment)), build);
+        return (new PipelineAgent(adapter, ToolkitServerProgram.DesktopApp(app, environment), limits), build);
     }
 }

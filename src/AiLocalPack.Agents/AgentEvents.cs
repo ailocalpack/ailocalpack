@@ -45,7 +45,7 @@ public sealed record AgentLimitReached(DateTimeOffset? ResetsAt, string Message)
 
 /// <summary>
 /// How much of the subscription's current usage window is used, when the agent reports it (Claude Code does with every
-/// <c>rate_limit_event</c>; Codex doesn't). Display only (task 53).
+/// <c>rate_limit_event</c>; Codex doesn't). One event per window, the window that limits the player now last. Display only (task 53).
 /// </summary>
 /// <param name="Used">Share of the window used, 0–1.</param>
 /// <param name="Window">The window, as the agent names it (<c>five_hour</c>, <c>seven_day</c>), when it says.</param>

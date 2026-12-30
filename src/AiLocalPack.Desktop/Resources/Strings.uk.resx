@@ -4558,6 +4558,18 @@
   <data name="Fix_Cost" xml:space="preserve">
     <value>{0} · зазвичай 2–5 % денного ліміту</value>
   </data>
+  <data name="Fix_Limit_FiveHour" xml:space="preserve">
+    <value>5 год: залишилося {0}%</value>
+  </data>
+  <data name="Fix_Limit_SevenDay" xml:space="preserve">
+    <value>7 днів: залишилося {0}%</value>
+  </data>
+  <data name="Fix_Limit_Window" xml:space="preserve">
+    <value>Ліміт: залишилося {0}%</value>
+  </data>
+  <data name="Fix_Limit_AsOf" xml:space="preserve">
+    <value>За даними агента на {0}</value>
+  </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Логи й знімки екрана йдуть лише вашому агентові; нічого не публікується.</value>
   </data>

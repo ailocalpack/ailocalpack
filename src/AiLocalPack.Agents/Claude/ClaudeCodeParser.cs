@@ -19,8 +19,9 @@ namespace AiLocalPack.Agents.Claude;
 /// <see cref="AgentErrorKind.Reported"/>.</item>
 /// <item><c>user</c>: each <c>tool_result</c> block → <see cref="AgentToolResult"/> (text, or its text blocks joined).</item>
 /// <item><c>rate_limit_event</c> with status <c>rejected</c> → <see cref="AgentLimitReached"/> at its <c>resetsAt</c>
-/// (Unix seconds); <c>allowed</c> / <c>allowed_warning</c> → <see cref="AgentLimitStatus"/> with the utilization of the
-/// event's window (<c>unifiedWindows[rateLimitType]</c>, else <c>utilization</c>), when it has one.</item>
+/// (Unix seconds); <c>allowed</c> / <c>allowed_warning</c> → <see cref="AgentLimitStatus"/> with the utilization of
+/// every window (<c>unifiedWindows</c>, the event's <c>rateLimitType</c> last; else the event's <c>utilization</c>) that has one;
+/// <c>rejected</c> has them before its limit.</item>
 /// <item><c>result</c> → <see cref="AgentUsage"/> of the whole run (tokens, <c>total_cost_usd</c>), then the verdict:
 /// <c>success</c> without <c>is_error</c> → succeeded with <c>result</c>, else failed with its text or <c>errors</c>.</item>
 /// <item>A required sandbox that can't start ("Sandbox required but unavailable", in the result or on standard error) →
@@ -193,7 +194,7 @@ public sealed class ClaudeCodeParser : IAgentOutputParser
 
         if (Text(info, "status") != "rejected")
         {
-            return Status(info) is { } status ? [status] : [];
+            return Statuses(info);
         }
 
         _rejectedUntil = info.TryGetProperty("resetsAt", out var at) && at.ValueKind == JsonValueKind.Number && at.TryGetInt64(out var seconds)
@@ -209,21 +210,33 @@ public sealed class ClaudeCodeParser : IAgentOutputParser
         var message = Text(info, "errorCode") == "credits_required"
             ? "The Claude subscription's included usage is used up; usage credits are needed to go on."
             : $"Claude usage limit reached{kind}.";
-        return [new AgentLimitReached(_rejectedUntil, message)];
+        return [.. Statuses(info), new AgentLimitReached(_rejectedUntil, message)];
     }
 
-    /// <summary>The used share of the event's window: <c>unifiedWindows[rateLimitType].utilization</c>, else <c>utilization</c>.</summary>
-    private static AgentLimitStatus? Status(JsonElement info)
+    /// <summary>The used share of each of <c>unifiedWindows</c>, the event's own window last; without them the event's <c>utilization</c>.</summary>
+    private static List<AgentLimitStatus> Statuses(JsonElement info)
     {
-        var window = Text(info, "rateLimitType");
-        var source = info;
-        if (window is not null
-            && info.TryGetProperty("unifiedWindows", out var windows) && windows.ValueKind == JsonValueKind.Object
-            && windows.TryGetProperty(window, out var w) && w.ValueKind == JsonValueKind.Object)
+        var current = Text(info, "rateLimitType");
+        var statuses = new List<AgentLimitStatus>();
+        if (info.TryGetProperty("unifiedWindows", out var windows) && windows.ValueKind == JsonValueKind.Object)
         {
-            source = w;
+            statuses.AddRange(windows.EnumerateObject()
+                .Where(w => w.Value.ValueKind == JsonValueKind.Object)
+                .OrderBy(w => w.Name == current)
+                .Select(w => Status(w.Value, w.Name))
+                .OfType<AgentLimitStatus>());
         }
 
+        if (statuses.All(s => s.Window != current) && Status(info, current) is { } own)
+        {
+            statuses.Add(own);
+        }
+
+        return statuses;
+    }
+
+    private static AgentLimitStatus? Status(JsonElement source, string? window)
+    {
         if (!source.TryGetProperty("utilization", out var used) || used.ValueKind != JsonValueKind.Number)
         {
             return null;

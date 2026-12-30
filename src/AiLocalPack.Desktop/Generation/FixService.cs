@@ -71,6 +71,7 @@ public sealed class FixService : IDisposable
     private readonly Localizer _localizer;
     private readonly TimeProvider _time;
     private readonly AgentPermissionDesk _desk;
+    private readonly AgentLimits _limits;
     private readonly ILogger _logger;
     private readonly Dictionary<(GameId Game, string Job), List<FixRequest>> _queued = [];
     private readonly Lock _lock = new();
@@ -89,6 +90,7 @@ public sealed class FixService : IDisposable
         Localizer localizer,
         TimeProvider time,
         AgentPermissionDesk desk,
+        AgentLimits limits,
         ILogger<FixService>? logger = null)
     {
         _jobs = jobs;
@@ -100,8 +102,10 @@ public sealed class FixService : IDisposable
         _localizer = localizer;
         _time = time;
         _desk = desk;
+        _limits = limits;
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _desk.Changed += OnPermission;
+        _limits.Changed += OnLimits;
 
         // Questions of an app that closed meanwhile: nobody waits for their answer any more.
         foreach (var stale in _activity.Decisions.Where(e => e.Kind == ActivityEventKind.AgentAsks).ToList())
@@ -115,6 +119,12 @@ public sealed class FixService : IDisposable
 
     /// <summary>The running turn did something or asks something (<see cref="LiveOf"/>); raised on any thread, often.</summary>
     public event EventHandler<GameId>? Progressed;
+
+    /// <summary>An agent reported how much of its subscription is used, in any job, or a window was reset; raised on any thread.</summary>
+    public event EventHandler? LimitsChanged;
+
+    /// <summary>The usage windows of the agent's subscription as it last reported them; empty when it doesn't (Codex, the player's own models) or hasn't yet.</summary>
+    public IReadOnlyList<AgentLimitReading> LimitsOf(string agent) => _limits.Of(agent);
 
     /// <summary>The running turn's feed and question of <paramref name="job"/>; no disk.</summary>
     public FixLiveView LiveOf(GameId game, string job)
@@ -439,6 +449,7 @@ public sealed class FixService : IDisposable
     public void Dispose()
     {
         _desk.Changed -= OnPermission;
+        _limits.Changed -= OnLimits;
         _quit.Cancel();
         _quit.Dispose();
     }
@@ -540,6 +551,8 @@ public sealed class FixService : IDisposable
 
         return started;
     }
+
+    private void OnLimits(object? sender, EventArgs e) => LimitsChanged?.Invoke(this, e);
 
     private void OnPermission(object? sender, AgentPermissionRequest request)
     {

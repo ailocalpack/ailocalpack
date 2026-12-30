@@ -4558,6 +4558,18 @@
   <data name="Fix_Cost" xml:space="preserve">
     <value>{0} · normalmente 2–5 % do limite diário</value>
   </data>
+  <data name="Fix_Limit_FiveHour" xml:space="preserve">
+    <value>5 h: resta {0}%</value>
+  </data>
+  <data name="Fix_Limit_SevenDay" xml:space="preserve">
+    <value>7 dias: resta {0}%</value>
+  </data>
+  <data name="Fix_Limit_Window" xml:space="preserve">
+    <value>Limite: resta {0}%</value>
+  </data>
+  <data name="Fix_Limit_AsOf" xml:space="preserve">
+    <value>Segundo o agente, às {0}</value>
+  </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Logs e capturas de tela vão só para o seu agente; nada é publicado.</value>
   </data>

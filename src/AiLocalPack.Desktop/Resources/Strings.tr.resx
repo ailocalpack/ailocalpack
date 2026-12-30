@@ -4432,6 +4432,18 @@
   <data name="Fix_Cost" xml:space="preserve">
     <value>{0} · genellikle günlük sınırın %2–5'i</value>
   </data>
+  <data name="Fix_Limit_FiveHour" xml:space="preserve">
+    <value>5 saat: %{0} kaldı</value>
+  </data>
+  <data name="Fix_Limit_SevenDay" xml:space="preserve">
+    <value>7 gün: %{0} kaldı</value>
+  </data>
+  <data name="Fix_Limit_Window" xml:space="preserve">
+    <value>Limit: %{0} kaldı</value>
+  </data>
+  <data name="Fix_Limit_AsOf" xml:space="preserve">
+    <value>Ajanın bildirdiği saat: {0}</value>
+  </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Günlükler ve ekran görüntüleri yalnızca ajanına gider; hiçbir şey yayımlanmaz.</value>
   </data>

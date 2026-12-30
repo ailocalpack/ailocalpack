@@ -33,7 +33,7 @@ public sealed class ClaudeCodeParserTests
 
         // Assert
         events.Select(e => e.GetType()).Should().Equal(
-            typeof(AgentSessionStarted), typeof(AgentToolCall), typeof(AgentLimitStatus), typeof(AgentToolResult), typeof(AgentMessage), typeof(AgentUsage), typeof(AgentDone));
+            typeof(AgentSessionStarted), typeof(AgentToolCall), typeof(AgentLimitStatus), typeof(AgentLimitStatus), typeof(AgentToolResult), typeof(AgentMessage), typeof(AgentUsage), typeof(AgentDone));
     }
 
     [Fact]
@@ -127,6 +127,19 @@ public sealed class ClaudeCodeParserTests
     }
 
     [Fact]
+    public void A_rejected_rate_limit_event_reports_its_windows_before_the_limit()
+    {
+        // Act
+        var events = Transcript("limit-reached").Where(e => e is AgentLimitStatus or AgentLimitReached);
+
+        // Assert
+        events.Should().Equal(
+            new AgentLimitStatus(0.13, "seven_day", DateTimeOffset.FromUnixTimeSeconds(1794715200)),
+            new AgentLimitStatus(1, "five_hour", ResetTime),
+            new AgentLimitReached(ResetTime, "Claude usage limit reached (five-hour)."));
+    }
+
+    [Fact]
     public void An_allowed_rate_limit_event_without_utilization_is_left_out()
     {
         // Act
@@ -137,13 +150,15 @@ public sealed class ClaudeCodeParserTests
     }
 
     [Fact]
-    public void An_allowed_rate_limit_event_is_the_used_share_of_its_window()
+    public void An_allowed_rate_limit_event_is_the_used_share_of_every_window_its_own_last()
     {
         // Act
-        var status = Transcript("success").OfType<AgentLimitStatus>().Single();
+        var statuses = Transcript("success").OfType<AgentLimitStatus>();
 
         // Assert
-        status.Should().Be(new AgentLimitStatus(0.39, "five_hour", DateTimeOffset.FromUnixTimeSeconds(1794159000)));
+        statuses.Should().Equal(
+            new AgentLimitStatus(0.13, "seven_day", DateTimeOffset.FromUnixTimeSeconds(1794715200)),
+            new AgentLimitStatus(0.39, "five_hour", DateTimeOffset.FromUnixTimeSeconds(1794159000)));
     }
 
     [Fact]

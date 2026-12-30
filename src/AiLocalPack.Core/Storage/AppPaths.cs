@@ -79,6 +79,9 @@ public sealed record AppPaths
     /// </summary>
     public string Agents => Path.Combine(Data, "agents");
 
+    /// <summary>How much of each agent's subscription is used, as the agents last reported it (<c>Pipeline.AgentLimits</c>).</summary>
+    public string AgentLimitsFile => Path.Combine(Data, "agent-limits.json");
+
     /// <summary>
     /// The signed-in GitHub account (login, name, avatar, granted scopes; task 58), shown without network. Machine-local
     /// like the token it goes with, which lives in the OS keychain, never here.

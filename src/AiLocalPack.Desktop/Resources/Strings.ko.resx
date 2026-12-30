@@ -4306,6 +4306,18 @@
   <data name="Fix_Cost" xml:space="preserve">
     <value>{0} · 보통 하루 한도의 2–5 %</value>
   </data>
+  <data name="Fix_Limit_FiveHour" xml:space="preserve">
+    <value>5시간: {0}% 남음</value>
+  </data>
+  <data name="Fix_Limit_SevenDay" xml:space="preserve">
+    <value>7일: {0}% 남음</value>
+  </data>
+  <data name="Fix_Limit_Window" xml:space="preserve">
+    <value>한도: {0}% 남음</value>
+  </data>
+  <data name="Fix_Limit_AsOf" xml:space="preserve">
+    <value>{0} 기준 에이전트 보고</value>
+  </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>로그와 스크린샷은 내 에이전트에게만 전달되며 게시되지 않습니다.</value>
   </data>

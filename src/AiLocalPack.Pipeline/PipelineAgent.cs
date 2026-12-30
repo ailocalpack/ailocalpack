@@ -96,7 +96,8 @@ public sealed record AgentWorkspace(string Folder, InstalledOriginals? Installed
 /// message, tool call, tool error and the usage to the job log; the usage is also summed into <c>progress.json</c>
 /// (<see cref="PipelineProgressFile"/>). A cancelled run throws <see cref="OperationCanceledException"/>.
 /// </summary>
-public sealed class PipelineAgent(IAgentAdapter adapter, ToolkitServerProgram server)
+/// <param name="limits">Where the agent's usage windows are kept for the chat; <c>null</c> = only in the job's progress.</param>
+public sealed class PipelineAgent(IAgentAdapter adapter, ToolkitServerProgram server, AgentLimits? limits = null)
 {
     private const int LogTextLength = 400;
 
@@ -270,6 +271,7 @@ public sealed class PipelineAgent(IAgentAdapter adapter, ToolkitServerProgram se
                     {
                         // Shown while the run goes on (the progress card's limit box), so written at once.
                         PipelineProgressFile.Update(context.Files, p => p with { Limit = new AgentLimitInfo(status.Used, status.Window, status.ResetsAt) });
+                        limits?.Report(adapter.Id, status);
                     }
 
                     Record(context, logTag, transcript, e);

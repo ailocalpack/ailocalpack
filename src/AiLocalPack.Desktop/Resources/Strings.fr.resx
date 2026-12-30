@@ -4558,6 +4558,18 @@
   <data name="Fix_Cost" xml:space="preserve">
     <value>{0} · en général 2 à 5 % de la limite du jour</value>
   </data>
+  <data name="Fix_Limit_FiveHour" xml:space="preserve">
+    <value>5 h : {0} % restants</value>
+  </data>
+  <data name="Fix_Limit_SevenDay" xml:space="preserve">
+    <value>7 jours : {0} % restants</value>
+  </data>
+  <data name="Fix_Limit_Window" xml:space="preserve">
+    <value>Limite : {0} % restants</value>
+  </data>
+  <data name="Fix_Limit_AsOf" xml:space="preserve">
+    <value>Selon l’agent, à {0}</value>
+  </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Les journaux et captures ne vont qu'à votre agent ; rien n'est publié.</value>
   </data>
