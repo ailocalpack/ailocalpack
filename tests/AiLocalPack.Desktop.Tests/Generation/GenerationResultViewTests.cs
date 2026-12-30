@@ -107,6 +107,38 @@ public sealed class GenerationResultViewTests
         window.Close();
     });
 
+    [Fact]
+    public Task An_applied_plan_comes_before_the_draft_it_became() => HeadlessUi.RunAsync(async () =>
+    {
+        // Arrange
+        using var bed = await InstallBed.CreateAsync();
+        bed.LocalPack();
+        bed.Services.GetRequiredService<Core.Packs.LocalPackStore>().UpdateReport(InstallBed.Alpha, "ru", "claude-code", r => r with { Draft = 2 });
+        var folder = bed.Services.GetRequiredService<Desktop.Generation.GenerationService>().ResultOf(InstallBed.Alpha)!.Folder;
+        var at = new DateTimeOffset(2026, 11, 9, 21, 0, 0, TimeSpan.Zero);
+        IReadOnlyList<Core.Generation.FixStringChange> samples = [new("a", "Hi", "Привет", "Здравствуйте")];
+        new Core.Generation.FixFiles(folder).Write(new Core.Generation.FixState(
+            [
+                Core.Generation.FixTurn.FromPlayer(1, at, "Use «вы».", []),
+                new Core.Generation.FixTurn(2, Core.Generation.FixTurnKind.Agent, at.AddMinutes(1), "That touches 60 strings.", [], ["search"], [],
+                    Core.Generation.FixTurnOutcome.Planned,
+                    Change: new Core.Generation.FixChange(2, 60, 0, false, Core.Generation.TestRunOutcome.Passed, samples),
+                    Plan: new Core.Generation.FixPlan(60, 0, false, samples, Core.Generation.FixPlanState.Applied)),
+            ],
+            [new(1, at.AddHours(-1)), new(2, at.AddMinutes(5), 2)],
+            2));
+
+        // Act
+        var (window, _) = Open(bed, GamePageTab.Generation);
+
+        // Assert
+        var (plan, change) = (Find<Border>(window, "FixPlanCard"), Find<Border>(window, "FixChangeCard"));
+        var item = (FixAgentItem)plan.DataContext!;
+        (item.Plan!.Title, item.Change!.Title, item.Change.CanInstall, item.Plan.HasLines, item.Plan.HasSamples, plan.Bounds.Bottom <= change.Bounds.Top)
+            .Should().Be(("Plan for Draft 2", "Draft 2 is ready", true, false, false, true));
+        window.Close();
+    });
+
     private static void Conversation(InstallBed bed, int rounds)
     {
         var folder = bed.Services.GetRequiredService<Desktop.Generation.GenerationService>().ResultOf(InstallBed.Alpha)!.Folder;

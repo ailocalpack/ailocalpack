@@ -133,7 +133,10 @@ public sealed record FixChangeCard(
     public bool PillIsMuted => !PillIsNew && !PillIsBad && !PillIsOk;
 }
 
-/// <summary>The plan card of an agent turn: a large change that waits for the player.</summary>
+/// <summary>
+/// The plan card of an agent turn: a large change that waits for the player. Once it became a draft only its title and
+/// pill stay (no lines, no samples): the change card under it shows the rest.
+/// </summary>
 public sealed record FixPlanCard(
     string Title,
     string Pill,
@@ -143,6 +146,8 @@ public sealed record FixPlanCard(
     IRelayCommand ApplyCommand,
     IRelayCommand ChangeCommand)
 {
+    public bool HasLines => Lines.Count > 0;
+
     public bool HasSamples => Samples.Count > 0;
 }
 
@@ -889,22 +894,32 @@ public sealed partial class FixViewModel : ObservableObject
             return null;
         }
 
-        var lines = new List<string> { _localizer.Format(nameof(Strings.Fix_Plan_Strings), plan.Strings.ToString("N0", _localizer.Culture)) };
-        if (plan.Terms > 0)
+        var lines = new List<string>();
+        if (turn.Change is null)
         {
-            lines.Add(_localizer.Format(nameof(Strings.Fix_Plan_Terms), plan.Terms.ToString("N0", _localizer.Culture)));
+            lines.Add(_localizer.Format(nameof(Strings.Fix_Plan_Strings), plan.Strings.ToString("N0", _localizer.Culture)));
+            if (plan.Terms > 0)
+            {
+                lines.Add(_localizer.Format(nameof(Strings.Fix_Plan_Terms), plan.Terms.ToString("N0", _localizer.Culture)));
+            }
+
+            if (plan.Scripts)
+            {
+                lines.Add(_localizer[nameof(Strings.Fix_Plan_Scripts)]);
+            }
+
+            if (plan.State == FixPlanState.Waiting)
+            {
+                lines.Add(_localizer[nameof(Strings.Fix_Plan_Applying)]);
+            }
         }
 
-        if (plan.Scripts)
-        {
-            lines.Add(_localizer[nameof(Strings.Fix_Plan_Scripts)]);
-        }
-
-        lines.Add(_localizer[nameof(Strings.Fix_Plan_Applying)]);
+        // The draft it became; a waiting plan becomes the next one, a dropped or failed one keeps the number it was offered with.
+        var draft = turn.Change?.Draft ?? (plan.State == FixPlanState.Waiting ? view.State.NextDraft : DraftAt(view, turn.At) + 1);
         var waiting = plan.State == FixPlanState.Waiting && !view.IsRunning && view.Pack is not null;
         var id = turn.Id;
         return new FixPlanCard(
-            _localizer.Format(nameof(Strings.Fix_Plan_Title), view.State.NextDraft),
+            _localizer.Format(nameof(Strings.Fix_Plan_Title), draft),
             _localizer[plan.State switch
             {
                 FixPlanState.Waiting => nameof(Strings.Fix_Pill_Waiting),
@@ -913,7 +928,7 @@ public sealed partial class FixViewModel : ObservableObject
             }],
             waiting,
             lines,
-            Samples(plan.Samples),
+            turn.Change is null ? Samples(plan.Samples) : [],
             new AsyncRelayCommand(() => _fixes.ApplyPlanAsync(_game, id, _job)),
             new RelayCommand(() => _fixes.DropPlan(_game, id, _job)));
     }

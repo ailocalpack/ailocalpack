@@ -1149,8 +1149,58 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
+                                            <!-- Plan card: a change of more than 50 strings waits for the player; once applied, the draft it became follows -->
+                                            <Border x:Name="FixPlanCard" Classes="fixCard" IsVisible="{Binding HasPlan}">
+                                                <StackPanel Spacing="10" DataContext="{Binding Plan}" x:DataType="gp:FixPlanCard">
+                                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                                        <TextBlock FontWeight="Bold" FontSize="15" Text="{Binding Title}" VerticalAlignment="Center" />
+                                                        <Border Classes="packTag" Classes.muted="{Binding !IsWaiting}" Classes.warn="{Binding IsWaiting}">
+                                                            <TextBlock Text="{Binding Pill}" VerticalAlignment="Center" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Classes="muted" FontSize="13" Text="{l:Loc Fix_Plan_Intro}" TextWrapping="Wrap" IsVisible="{Binding IsWaiting}" />
+                                                    <ItemsControl ItemsSource="{Binding Lines}" IsVisible="{Binding HasLines}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="x:String">
+                                                                <Border Classes="fixSample" Margin="0,0,0,6">
+                                                                    <TextBlock FontSize="13" Text="{Binding}" TextWrapping="Wrap" />
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <ItemsControl ItemsSource="{Binding Samples}" IsVisible="{Binding HasSamples}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="gp:FixSampleRow">
+                                                                <Border Classes="fixSample">
+                                                                    <Grid ColumnDefinitions="150,*,*" ColumnSpacing="10">
+                                                                        <TextBlock Classes="genKey" Text="{Binding Key}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
+                                                                        <TextBlock Grid.Column="1" Classes="muted" FontSize="13" Text="{Binding Before}" TextWrapping="Wrap" TextDecorations="Strikethrough" />
+                                                                        <Border Grid.Column="2" Classes="fixIns">
+                                                                            <TextBlock FontSize="13" Text="{Binding After}" TextWrapping="Wrap" />
+                                                                        </Border>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <WrapPanel ItemSpacing="8" LineSpacing="6" IsVisible="{Binding IsWaiting}">
+                                                        <Button Classes="genAction" Command="{Binding ApplyCommand}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                <Viewbox Classes="icon" Width="16" Height="16">
+                                                                    <Path Classes="icon" Data="{StaticResource IconSparkles}" Stroke="{Binding $self.(TextElement.Foreground)}" />
+                                                                </Viewbox>
+                                                                <TextBlock Text="{l:Loc Fix_Plan_Apply}" VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Button Classes="bare" Command="{Binding ChangeCommand}" Content="{l:Loc Fix_Plan_Change}" />
+                                                    </WrapPanel>
+                                                </StackPanel>
+                                            </Border>
                                             <!-- Change card: a new draft -->
-                                            <Border Classes="fixCard" IsVisible="{Binding HasChange}">
+                                            <Border x:Name="FixChangeCard" Classes="fixCard" IsVisible="{Binding HasChange}">
                                                 <StackPanel Spacing="12" DataContext="{Binding Change}" x:DataType="gp:FixChangeCard">
                                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                                         <TextBlock FontWeight="Bold" FontSize="15" Text="{Binding Title}" VerticalAlignment="Center" />
@@ -1216,56 +1266,6 @@
                                                                 <TextBlock Text="{l:Loc Fix_Undo}" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                         </Button>
-                                                    </WrapPanel>
-                                                </StackPanel>
-                                            </Border>
-                                            <!-- Plan card: a change of more than 50 strings waits for the player -->
-                                            <Border Classes="fixCard" IsVisible="{Binding HasPlan}">
-                                                <StackPanel Spacing="10" DataContext="{Binding Plan}" x:DataType="gp:FixPlanCard">
-                                                    <StackPanel Orientation="Horizontal" Spacing="10">
-                                                        <TextBlock FontWeight="Bold" FontSize="15" Text="{Binding Title}" VerticalAlignment="Center" />
-                                                        <Border Classes="packTag" Classes.muted="{Binding !IsWaiting}" Classes.warn="{Binding IsWaiting}">
-                                                            <TextBlock Text="{Binding Pill}" VerticalAlignment="Center" />
-                                                        </Border>
-                                                    </StackPanel>
-                                                    <TextBlock Classes="muted" FontSize="13" Text="{l:Loc Fix_Plan_Intro}" TextWrapping="Wrap" />
-                                                    <ItemsControl ItemsSource="{Binding Lines}">
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate x:DataType="x:String">
-                                                                <Border Classes="fixSample" Margin="0,0,0,6">
-                                                                    <TextBlock FontSize="13" Text="{Binding}" TextWrapping="Wrap" />
-                                                                </Border>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                    <ItemsControl ItemsSource="{Binding Samples}" IsVisible="{Binding HasSamples}">
-                                                        <ItemsControl.ItemsPanel>
-                                                            <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
-                                                        </ItemsControl.ItemsPanel>
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate x:DataType="gp:FixSampleRow">
-                                                                <Border Classes="fixSample">
-                                                                    <Grid ColumnDefinitions="150,*,*" ColumnSpacing="10">
-                                                                        <TextBlock Classes="genKey" Text="{Binding Key}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key}" />
-                                                                        <TextBlock Grid.Column="1" Classes="muted" FontSize="13" Text="{Binding Before}" TextWrapping="Wrap" TextDecorations="Strikethrough" />
-                                                                        <Border Grid.Column="2" Classes="fixIns">
-                                                                            <TextBlock FontSize="13" Text="{Binding After}" TextWrapping="Wrap" />
-                                                                        </Border>
-                                                                    </Grid>
-                                                                </Border>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                    <WrapPanel ItemSpacing="8" LineSpacing="6" IsVisible="{Binding IsWaiting}">
-                                                        <Button Classes="genAction" Command="{Binding ApplyCommand}">
-                                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                                <Viewbox Classes="icon" Width="16" Height="16">
-                                                                    <Path Classes="icon" Data="{StaticResource IconSparkles}" Stroke="{Binding $self.(TextElement.Foreground)}" />
-                                                                </Viewbox>
-                                                                <TextBlock Text="{l:Loc Fix_Plan_Apply}" VerticalAlignment="Center" />
-                                                            </StackPanel>
-                                                        </Button>
-                                                        <Button Classes="bare" Command="{Binding ChangeCommand}" Content="{l:Loc Fix_Plan_Change}" />
                                                     </WrapPanel>
                                                 </StackPanel>
                                             </Border>
