@@ -396,9 +396,6 @@ public sealed partial class ActivityPanelViewModel : ObservableObject
             case ActivityEventKind.GlossaryReview:
                 actions.Add(Action(nameof(Strings.Game_Action_ReviewGlossary), "IconPencil", true, () => OpenGame(activity.Game, GamePageTab.Generation)));
                 break;
-            case ActivityEventKind.TranslationCrashed:
-                actions.Add(Action(nameof(Strings.Game_Action_FixWithAi), "IconSparkles", true, () => OpenGame(activity.Game, GamePageTab.Generation)));
-                break;
             case ActivityEventKind.AgentAsks:
                 actions.Add(Action(nameof(Strings.Activity_Action_Answer), "IconMessage", true, () => OpenGame(activity.Game, GamePageTab.Generation)));
                 break;
@@ -571,7 +568,7 @@ public sealed partial class ActivityPanelViewModel : ObservableObject
             return;
         }
 
-        var generation = activity.Kind is ActivityEventKind.GenerationPaused or ActivityEventKind.GlossaryReview or ActivityEventKind.TranslationCrashed or ActivityEventKind.AgentAsks
+        var generation = activity.Kind is ActivityEventKind.GenerationPaused or ActivityEventKind.GlossaryReview or ActivityEventKind.AgentAsks
             || (activity.Kind == ActivityEventKind.PackIncompatible && LaterRevision(activity) is null);
         OpenGame(activity.Game, generation ? GamePageTab.Generation : GamePageTab.Packs);
     }

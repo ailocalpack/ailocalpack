@@ -86,8 +86,7 @@ public sealed record GenerationResult(string Folder, GenerationJob Job, LocalPac
         Pack.Manifest.Coverage?.Ratio ?? 0,
         Pack.Report.TestRun.Outcome == TestRunOutcome.Passed,
         Pack.Report.IsTried,
-        Draft: Pack.Report.DraftNumber,
-        CrashSeconds: Pack.Report.Crash?.Lasted.TotalSeconds);
+        Draft: Pack.Report.DraftNumber);
 }
 
 /// <summary>The stage handlers of one job: the real pipeline (<see cref="PipelineStagesFactory"/>), or fakes in tests.</summary>

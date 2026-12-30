@@ -174,8 +174,7 @@ public static class ConversationTexts
             return (localizer[nameof(Strings.Gen_Chats_Gone)], ConversationTone.Muted);
         }
 
-        var (pill, tone) = report.Crash is not null ? (nameof(Strings.Fix_Pill_Crashed), ConversationTone.Bad)
-            : installed ? (nameof(Strings.Fix_Pill_Installed), ConversationTone.Ok)
+        var (pill, tone) = installed ? (nameof(Strings.Fix_Pill_Installed), ConversationTone.Ok)
             : report.IsTried ? (nameof(Strings.Fix_Pill_Works), ConversationTone.Ok)
             : (nameof(Strings.Fix_Pill_NotTried), ConversationTone.Muted);
         return ($"{localizer.Format(nameof(Strings.Fix_Draft_Name), report.DraftNumber.ToString(CultureInfo.InvariantCulture))} · {localizer[pill]}", tone);

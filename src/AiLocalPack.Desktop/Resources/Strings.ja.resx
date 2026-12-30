@@ -4276,9 +4276,6 @@
   <data name="Game_Action_FixWithAi" xml:space="preserve">
     <value>AIで修正</value>
   </data>
-  <data name="Game_Caption_Crashed" xml:space="preserve">
-    <value>下書き {0} · ゲームが {1} 秒で終了しました</value>
-  </data>
   <data name="Fix_Intro" xml:space="preserve">
     <value>どこがおかしいかを {0} に自分の言葉で伝えてください。同じゲームファイルで作業し、新しい下書きを作ります。古い下書きは公開するまで残ります。</value>
   </data>
@@ -4311,9 +4308,6 @@
   </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>ログとスクリーンショットはあなたのエージェントにだけ送られ、公開はされません。</value>
-  </data>
-  <data name="Fix_Chip_Crash_Text" xml:space="preserve">
-    <value>最初のロード画面のすぐ後にゲームが落ちます。</value>
   </data>
   <data name="Fix_Attach_Session" xml:space="preserve">
     <value>セッション</value>
@@ -4366,12 +4360,6 @@
   <data name="Fix_System_Built_Skipped" xml:space="preserve">
     <value>下書き {0} を作成 · テスト起動は省略</value>
   </data>
-  <data name="Fix_System_Crashed" xml:space="preserve">
-    <value>下書き {0} でプレイ · ゲームは {1} 秒で終了</value>
-  </data>
-  <data name="Fix_NotCrash" xml:space="preserve">
-    <value>クラッシュではなく、自分で閉じました</value>
-  </data>
   <data name="Fix_System_Played" xml:space="preserve">
     <value>下書き {0} でプレイしました</value>
   </data>
@@ -4422,9 +4410,6 @@
   </data>
   <data name="Fix_Pill_Works" xml:space="preserve">
     <value>動作OK</value>
-  </data>
-  <data name="Fix_Pill_Crashed" xml:space="preserve">
-    <value>落ちた</value>
   </data>
   <data name="Fix_Pill_New" xml:space="preserve">
     <value>新規</value>
@@ -4519,9 +4504,6 @@
   <data name="Fix_Draft_Name" xml:space="preserve">
     <value>下書き {0}</value>
   </data>
-  <data name="Fix_Draft_StatusCrashed" xml:space="preserve">
-    <value>ゲームが {0} 秒で終了</value>
-  </data>
   <data name="Fix_Draft_StatusTried" xml:space="preserve">
     <value>ゲームで試した</value>
   </data>
@@ -4548,18 +4530,6 @@
   </data>
   <data name="Fix_Activity_Task" xml:space="preserve">
     <value>修正中 · {0}</value>
-  </data>
-  <data name="Fix_Crash_Banner" xml:space="preserve">
-    <value>あなたの訳（下書き {1}）を入れた状態で、ゲームが起動から {0} 秒で終了しました。セーブデータには触れていません。</value>
-  </data>
-  <data name="Fix_Crash_Restore" xml:space="preserve">
-    <value>元のファイルに戻す</value>
-  </data>
-  <data name="Activity_Event_TranslationCrashed" xml:space="preserve">
-    <value>ゲームが起動直後に終了しました</value>
-  </data>
-  <data name="Activity_Detail_TranslationCrashed" xml:space="preserve">
-    <value>「{0}」をインストールした状態で {1} 秒後。エージェントに修正を頼めます。</value>
   </data>
   <data name="Fix_Working_Short" xml:space="preserve">
     <value>作業中…</value>

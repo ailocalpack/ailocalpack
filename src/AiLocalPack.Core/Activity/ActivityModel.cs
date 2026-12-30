@@ -94,13 +94,6 @@ public enum ActivityEventKind
     RequestDone,
 
     /// <summary>
-    /// The game closed right after it started with the player's AI translation installed (task 75): a decision (<c>Fix
-    /// with AI</c> opens the Create with AI tab) until a fix is sent, or the pack is installed again or uninstalled;
-    /// <see cref="ActivityEvent.Detail"/> = the seconds it ran, <see cref="ActivityEvent.PackTitle"/> = the pack's title.
-    /// </summary>
-    TranslationCrashed,
-
-    /// <summary>
     /// A newer release of an agent the app installed itself (Claude Code, Codex) is out: <c>Update</c> while it still is;
     /// <see cref="ActivityEvent.Agent"/> names the agent, <see cref="ActivityEvent.Version"/> the new version. Once per
     /// agent and version. An agent the player installed is never offered (they update it the way they installed it).
@@ -293,8 +286,7 @@ public static class ActivityEvents
             or ActivityEventKind.PackSubmitted or ActivityEventKind.PackMerged or ActivityEventKind.PackVerified
             or ActivityEventKind.AppUpdateReady or ActivityEventKind.RequestDone => ActivityTone.Ok,
         ActivityEventKind.InstallFailed or ActivityEventKind.UninstallFailed or ActivityEventKind.ReapplyFailed
-            or ActivityEventKind.AutoReapplyFailed or ActivityEventKind.PublishFailed or ActivityEventKind.PullRequestFailed
-            or ActivityEventKind.TranslationCrashed => ActivityTone.Bad,
+            or ActivityEventKind.AutoReapplyFailed or ActivityEventKind.PublishFailed or ActivityEventKind.PullRequestFailed => ActivityTone.Bad,
         ActivityEventKind.PackIncompatible or ActivityEventKind.PackNotApplied or ActivityEventKind.GlossaryReview
             or ActivityEventKind.AgentAsks => ActivityTone.Attention,
         ActivityEventKind.GenerationPaused => ActivityTone.Paused,
@@ -308,10 +300,9 @@ public static class ActivityEvents
     public static bool IsDecisionKind(ActivityEventKind kind) =>
         kind is ActivityEventKind.AutoReapplyFailed or ActivityEventKind.PackIncompatible or ActivityEventKind.PackNotApplied
             or ActivityEventKind.GenerationPaused or ActivityEventKind.GlossaryReview or ActivityEventKind.PullRequestFailed
-            or ActivityEventKind.TranslationCrashed or ActivityEventKind.AgentAsks;
+            or ActivityEventKind.AgentAsks;
 
     /// <summary>Decisions about a game's installed pack: settled once the pack is installed, re-applied or uninstalled again.</summary>
     public static bool IsPackProblem(ActivityEventKind kind) =>
-        kind is ActivityEventKind.AutoReapplyFailed or ActivityEventKind.PackIncompatible or ActivityEventKind.PackNotApplied
-            or ActivityEventKind.TranslationCrashed;
+        kind is ActivityEventKind.AutoReapplyFailed or ActivityEventKind.PackIncompatible or ActivityEventKind.PackNotApplied;
 }

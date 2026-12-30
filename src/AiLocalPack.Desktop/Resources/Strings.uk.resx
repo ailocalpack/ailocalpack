@@ -4528,9 +4528,6 @@
   <data name="Game_Action_FixWithAi" xml:space="preserve">
     <value>Виправити з ШІ</value>
   </data>
-  <data name="Game_Caption_Crashed" xml:space="preserve">
-    <value>Чернетка {0} · гра закрилася через {1} с</value>
-  </data>
   <data name="Fix_Intro" xml:space="preserve">
     <value>Опишіть {0} своїми словами, що не так. Він працює з тими самими файлами гри й робить нову чернетку; стара лишається, доки ви не опублікуєте.</value>
   </data>
@@ -4563,9 +4560,6 @@
   </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Логи й знімки екрана йдуть лише вашому агентові; нічого не публікується.</value>
-  </data>
-  <data name="Fix_Chip_Crash_Text" xml:space="preserve">
-    <value>Гра падає одразу після першого завантаження.</value>
   </data>
   <data name="Fix_Attach_Session" xml:space="preserve">
     <value>Сесія</value>
@@ -4618,12 +4612,6 @@
   <data name="Fix_System_Built_Skipped" xml:space="preserve">
     <value>Чернетку {0} зібрано · тестовий запуск пропущено</value>
   </data>
-  <data name="Fix_System_Crashed" xml:space="preserve">
-    <value>Ви запустили чернетку {0} · гра закрилася через {1} с</value>
-  </data>
-  <data name="Fix_NotCrash" xml:space="preserve">
-    <value>Це не збій, я закрив сам</value>
-  </data>
   <data name="Fix_System_Played" xml:space="preserve">
     <value>Ви пограли з чернеткою {0}</value>
   </data>
@@ -4674,9 +4662,6 @@
   </data>
   <data name="Fix_Pill_Works" xml:space="preserve">
     <value>працює</value>
-  </data>
-  <data name="Fix_Pill_Crashed" xml:space="preserve">
-    <value>падає</value>
   </data>
   <data name="Fix_Pill_New" xml:space="preserve">
     <value>нова</value>
@@ -4771,9 +4756,6 @@
   <data name="Fix_Draft_Name" xml:space="preserve">
     <value>Чернетка {0}</value>
   </data>
-  <data name="Fix_Draft_StatusCrashed" xml:space="preserve">
-    <value>гра закрилася через {0} с</value>
-  </data>
   <data name="Fix_Draft_StatusTried" xml:space="preserve">
     <value>перевірено в грі</value>
   </data>
@@ -4800,18 +4782,6 @@
   </data>
   <data name="Fix_Activity_Task" xml:space="preserve">
     <value>Виправлення · {0}</value>
-  </data>
-  <data name="Fix_Crash_Banner" xml:space="preserve">
-    <value>Гра закрилася через {0} с після запуску з вашим перекладом (чернетка {1}). Збереження не зачеплено.</value>
-  </data>
-  <data name="Fix_Crash_Restore" xml:space="preserve">
-    <value>Повернути вихідні файли</value>
-  </data>
-  <data name="Activity_Event_TranslationCrashed" xml:space="preserve">
-    <value>Гра закрилася одразу після запуску</value>
-  </data>
-  <data name="Activity_Detail_TranslationCrashed" xml:space="preserve">
-    <value>Зі встановленим «{0}», через {1} с. Попросіть агента виправити.</value>
   </data>
   <data name="Fix_Working_Short" xml:space="preserve">
     <value>Працює над цим…</value>

@@ -101,23 +101,6 @@ public sealed class TestRunBaselines(string folder)
         }
     }
 
-    /// <summary>The watch measured for the game on any version (for the crash window of a player's session), or <c>null</c>.</summary>
-    public TimeSpan? WatchOf(GameId game)
-    {
-        try
-        {
-            var path = JsonPath(game);
-            return File.Exists(path)
-                && JsonSerializer.Deserialize(File.ReadAllBytes(path), BaselineJsonContext.Default.BaselineJson) is { SchemaVersion: SchemaVersion, WatchMs: > 0, Survived: true } json
-                ? TimeSpan.FromMilliseconds(json.WatchMs)
-                : null;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
-        {
-            return null;
-        }
-    }
-
     /// <summary>Where the baseline's screenshot goes.</summary>
     public string ScreenshotPath(GameId game) => Path.Combine(Folder, Name(game) + ".png");
 

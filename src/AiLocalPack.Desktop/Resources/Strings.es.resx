@@ -4528,9 +4528,6 @@
   <data name="Game_Action_FixWithAi" xml:space="preserve">
     <value>Corregir con IA</value>
   </data>
-  <data name="Game_Caption_Crashed" xml:space="preserve">
-    <value>Borrador {0} · el juego se cerró a los {1} s</value>
-  </data>
   <data name="Fix_Intro" xml:space="preserve">
     <value>Explícale a {0} con tus palabras qué está mal. Trabaja sobre los mismos archivos del juego y crea un nuevo borrador; el anterior se queda hasta que publiques.</value>
   </data>
@@ -4563,9 +4560,6 @@
   </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Los registros y capturas solo van a tu agente; no se publica nada.</value>
-  </data>
-  <data name="Fix_Chip_Crash_Text" xml:space="preserve">
-    <value>El juego se cierra justo después de la primera pantalla de carga.</value>
   </data>
   <data name="Fix_Attach_Session" xml:space="preserve">
     <value>Sesión</value>
@@ -4618,12 +4612,6 @@
   <data name="Fix_System_Built_Skipped" xml:space="preserve">
     <value>Borrador {0} creado · prueba omitida</value>
   </data>
-  <data name="Fix_System_Crashed" xml:space="preserve">
-    <value>Jugaste el borrador {0} · el juego se cerró a los {1} s</value>
-  </data>
-  <data name="Fix_NotCrash" xml:space="preserve">
-    <value>No fue un cierre inesperado, lo cerré yo</value>
-  </data>
   <data name="Fix_System_Played" xml:space="preserve">
     <value>Jugaste el borrador {0}</value>
   </data>
@@ -4674,9 +4662,6 @@
   </data>
   <data name="Fix_Pill_Works" xml:space="preserve">
     <value>funciona</value>
-  </data>
-  <data name="Fix_Pill_Crashed" xml:space="preserve">
-    <value>falló</value>
   </data>
   <data name="Fix_Pill_New" xml:space="preserve">
     <value>nuevo</value>
@@ -4771,9 +4756,6 @@
   <data name="Fix_Draft_Name" xml:space="preserve">
     <value>Borrador {0}</value>
   </data>
-  <data name="Fix_Draft_StatusCrashed" xml:space="preserve">
-    <value>el juego se cerró a los {0} s</value>
-  </data>
   <data name="Fix_Draft_StatusTried" xml:space="preserve">
     <value>probado en el juego</value>
   </data>
@@ -4800,18 +4782,6 @@
   </data>
   <data name="Fix_Activity_Task" xml:space="preserve">
     <value>Corrigiendo · {0}</value>
-  </data>
-  <data name="Fix_Crash_Banner" xml:space="preserve">
-    <value>El juego se cerró {0} s después de iniciarse con tu traducción (borrador {1}) instalada. Tus partidas guardadas están intactas.</value>
-  </data>
-  <data name="Fix_Crash_Restore" xml:space="preserve">
-    <value>Restaurar archivos originales</value>
-  </data>
-  <data name="Activity_Event_TranslationCrashed" xml:space="preserve">
-    <value>El juego se cerró nada más empezar</value>
-  </data>
-  <data name="Activity_Detail_TranslationCrashed" xml:space="preserve">
-    <value>Con «{0}» instalada, a los {1} s. Pide al agente que lo corrija.</value>
   </data>
   <data name="Fix_Working_Short" xml:space="preserve">
     <value>Trabajando en ello…</value>

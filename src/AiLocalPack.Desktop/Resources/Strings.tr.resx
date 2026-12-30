@@ -4402,9 +4402,6 @@
   <data name="Game_Action_FixWithAi" xml:space="preserve">
     <value>Yapay zekâ ile düzelt</value>
   </data>
-  <data name="Game_Caption_Crashed" xml:space="preserve">
-    <value>Taslak {0} · oyun {1} sn sonra kapandı</value>
-  </data>
   <data name="Fix_Intro" xml:space="preserve">
     <value>{0}'e neyin yanlış olduğunu kendi sözlerinle anlat. Aynı oyun dosyalarıyla çalışır ve yeni bir taslak yapar; eskisi sen yayımlayana kadar kalır.</value>
   </data>
@@ -4437,9 +4434,6 @@
   </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Günlükler ve ekran görüntüleri yalnızca ajanına gider; hiçbir şey yayımlanmaz.</value>
-  </data>
-  <data name="Fix_Chip_Crash_Text" xml:space="preserve">
-    <value>Oyun ilk yükleme ekranından hemen sonra çöküyor.</value>
   </data>
   <data name="Fix_Attach_Session" xml:space="preserve">
     <value>Oturum</value>
@@ -4492,12 +4486,6 @@
   <data name="Fix_System_Built_Skipped" xml:space="preserve">
     <value>Taslak {0} oluşturuldu · test atlandı</value>
   </data>
-  <data name="Fix_System_Crashed" xml:space="preserve">
-    <value>Taslak {0} ile oynadın · oyun {1} sn sonra kapandı</value>
-  </data>
-  <data name="Fix_NotCrash" xml:space="preserve">
-    <value>Çökme değil, ben kapattım</value>
-  </data>
   <data name="Fix_System_Played" xml:space="preserve">
     <value>Taslak {0} ile oynadın</value>
   </data>
@@ -4548,9 +4536,6 @@
   </data>
   <data name="Fix_Pill_Works" xml:space="preserve">
     <value>çalışıyor</value>
-  </data>
-  <data name="Fix_Pill_Crashed" xml:space="preserve">
-    <value>çöktü</value>
   </data>
   <data name="Fix_Pill_New" xml:space="preserve">
     <value>yeni</value>
@@ -4645,9 +4630,6 @@
   <data name="Fix_Draft_Name" xml:space="preserve">
     <value>Taslak {0}</value>
   </data>
-  <data name="Fix_Draft_StatusCrashed" xml:space="preserve">
-    <value>oyun {0} sn sonra kapandı</value>
-  </data>
   <data name="Fix_Draft_StatusTried" xml:space="preserve">
     <value>oyunda denendi</value>
   </data>
@@ -4674,18 +4656,6 @@
   </data>
   <data name="Fix_Activity_Task" xml:space="preserve">
     <value>Düzeltiliyor · {0}</value>
-  </data>
-  <data name="Fix_Crash_Banner" xml:space="preserve">
-    <value>Çevirin (taslak {1}) kuruluyken oyun başladıktan {0} sn sonra kapandı. Kayıtların olduğu gibi duruyor.</value>
-  </data>
-  <data name="Fix_Crash_Restore" xml:space="preserve">
-    <value>Özgün dosyaları geri yükle</value>
-  </data>
-  <data name="Activity_Event_TranslationCrashed" xml:space="preserve">
-    <value>Oyun başlar başlamaz kapandı</value>
-  </data>
-  <data name="Activity_Detail_TranslationCrashed" xml:space="preserve">
-    <value>«{0}» kuruluyken, {1} sn sonra. Ajandan düzeltmesini iste.</value>
   </data>
   <data name="Fix_Working_Short" xml:space="preserve">
     <value>Üzerinde çalışıyor…</value>

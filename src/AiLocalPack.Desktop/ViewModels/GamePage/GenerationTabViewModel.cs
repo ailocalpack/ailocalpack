@@ -330,7 +330,7 @@ public sealed partial class GenerationTabViewModel : ObservableObject
     /// The result card folds (no tiles, warnings or footer) once the player played the translation or asked for a fix:
     /// the conversation is what matters then.
     /// </summary>
-    public bool IsResultFolded => Result is { } r && Fix is { } f && (r.IsTried || r.Pack.Report.Crash is not null || f.HasItems && f.Items.Any(i => i is FixPlayerItem));
+    public bool IsResultFolded => Result is { } r && Fix is { } f && (r.IsTried || f.HasItems && f.Items.Any(i => i is FixPlayerItem));
 
     public bool ShowResultDetails => ShowResult && !IsResultFolded;
 

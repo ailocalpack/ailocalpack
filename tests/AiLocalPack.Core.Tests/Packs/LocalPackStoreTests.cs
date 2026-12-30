@@ -316,17 +316,33 @@ public sealed class LocalPackStoreTests : IDisposable
     }
 
     [Fact]
-    public void The_draft_number_and_the_crash_round_trip_in_the_report()
+    public void The_draft_number_round_trips_in_the_report()
     {
         // Arrange
-        var crash = new LocalPackCrash(T0.AddHours(1), TimeSpan.FromSeconds(4.2), 3);
-        _store.Save(Manifest(), Table, Report() with { Draft = 3, Crash = crash });
+        _store.Save(Manifest(), Table, Report() with { Draft = 3 });
 
         // Act
         var report = _store.Find(Game, "ru", "claude-code")!.Report;
 
         // Assert
-        (report.DraftNumber, report.Crash).Should().Be((3, crash));
+        report.DraftNumber.Should().Be(3);
+    }
+
+    [Fact]
+    public void A_short_session_an_older_version_kept_as_a_crash_counts_as_tried()
+    {
+        // Arrange
+        _store.Save(Manifest(), Table, Report());
+        var path = _store.ReportPath(Game, "ru", "claude-code");
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;
+        json["crash"] = new System.Text.Json.Nodes.JsonObject { ["at"] = T0.AddHours(1), ["lastedMs"] = 4200 };
+        File.WriteAllText(path, json.ToJsonString());
+
+        // Act
+        var report = _store.Find(Game, "ru", "claude-code")!.Report;
+
+        // Assert
+        report.Tried.Should().Be(T0.AddHours(1));
     }
 
     [Fact]

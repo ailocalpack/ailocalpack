@@ -799,7 +799,7 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
 
             if (pack is not null && Directory.Exists(fix.DraftPackFolder(current)))
             {
-                packs.Restore(fix.DraftPackFolder(current), r => r with { Tried = pack.Report.Tried, Crash = pack.Report.Crash, Published = pack.Report.Published, ShareDismissed = pack.Report.ShareDismissed });
+                packs.Restore(fix.DraftPackFolder(current), r => r with { Tried = pack.Report.Tried, Published = pack.Report.Published, ShareDismissed = pack.Report.ShareDismissed });
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

@@ -4528,9 +4528,6 @@
   <data name="Game_Action_FixWithAi" xml:space="preserve">
     <value>Исправить с ИИ</value>
   </data>
-  <data name="Game_Caption_Crashed" xml:space="preserve">
-    <value>Черновик {0} · игра закрылась через {1} с</value>
-  </data>
   <data name="Fix_Intro" xml:space="preserve">
     <value>Опишите {0} своими словами, что не так. Он работает с теми же файлами игры и делает новый черновик; старый остаётся, пока вы не опубликуете.</value>
   </data>
@@ -4563,9 +4560,6 @@
   </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Логи и скриншоты уходят только вашему агенту; ничего не публикуется.</value>
-  </data>
-  <data name="Fix_Chip_Crash_Text" xml:space="preserve">
-    <value>Игра падает сразу после первой загрузки.</value>
   </data>
   <data name="Fix_Attach_Session" xml:space="preserve">
     <value>Сессия</value>
@@ -4618,12 +4612,6 @@
   <data name="Fix_System_Built_Skipped" xml:space="preserve">
     <value>Черновик {0} собран · тестовый запуск пропущен</value>
   </data>
-  <data name="Fix_System_Crashed" xml:space="preserve">
-    <value>Вы запустили черновик {0} · игра закрылась через {1} с</value>
-  </data>
-  <data name="Fix_NotCrash" xml:space="preserve">
-    <value>Это не краш, я закрыл сам</value>
-  </data>
   <data name="Fix_System_Played" xml:space="preserve">
     <value>Вы поиграли с черновиком {0}</value>
   </data>
@@ -4674,9 +4662,6 @@
   </data>
   <data name="Fix_Pill_Works" xml:space="preserve">
     <value>работает</value>
-  </data>
-  <data name="Fix_Pill_Crashed" xml:space="preserve">
-    <value>падает</value>
   </data>
   <data name="Fix_Pill_New" xml:space="preserve">
     <value>новый</value>
@@ -4771,9 +4756,6 @@
   <data name="Fix_Draft_Name" xml:space="preserve">
     <value>Черновик {0}</value>
   </data>
-  <data name="Fix_Draft_StatusCrashed" xml:space="preserve">
-    <value>игра закрылась через {0} с</value>
-  </data>
   <data name="Fix_Draft_StatusTried" xml:space="preserve">
     <value>проверен в игре</value>
   </data>
@@ -4800,18 +4782,6 @@
   </data>
   <data name="Fix_Activity_Task" xml:space="preserve">
     <value>Исправление · {0}</value>
-  </data>
-  <data name="Fix_Crash_Banner" xml:space="preserve">
-    <value>Игра закрылась через {0} с после запуска с вашим переводом (черновик {1}). Сохранения не тронуты.</value>
-  </data>
-  <data name="Fix_Crash_Restore" xml:space="preserve">
-    <value>Вернуть исходные файлы</value>
-  </data>
-  <data name="Activity_Event_TranslationCrashed" xml:space="preserve">
-    <value>Игра закрылась сразу после запуска</value>
-  </data>
-  <data name="Activity_Detail_TranslationCrashed" xml:space="preserve">
-    <value>С установленным «{0}», через {1} с. Попросите агента исправить.</value>
   </data>
   <data name="Fix_Working_Short" xml:space="preserve">
     <value>Работает над этим…</value>

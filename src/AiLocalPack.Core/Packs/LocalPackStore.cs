@@ -31,7 +31,6 @@ public sealed record LocalPack(string Folder, PackManifest Manifest, LocalPackRe
 /// <param name="Update">Made by an update job (task 56): the revision it builds on and what the game update changed.</param>
 /// <param name="Published">The last time the pack was sent to the registry (task 60): its PR.</param>
 /// <param name="Draft">Which draft of the job's translation this is (task 75: every fix with AI makes the next one); <c>null</c> = the first.</param>
-/// <param name="Crash">The game closed soon after it started with this pack installed (task 75); such a session doesn't count as tried.</param>
 /// <param name="Confirmed">The player's answer to the test run's screenshot: the translation shows in the game, or not.</param>
 public sealed record LocalPackReport(
     string Job,
@@ -48,7 +47,6 @@ public sealed record LocalPackReport(
     LocalPackUpdate? Update = null,
     LocalPackPublication? Published = null,
     int? Draft = null,
-    LocalPackCrash? Crash = null,
     LocalPackConfirmation? Confirmed = null)
 {
     /// <summary>The player has played the game with the pack installed.</summary>
@@ -61,12 +59,6 @@ public sealed record LocalPackReport(
 /// <summary>The player looked at the test run's screenshot of the translated game.</summary>
 /// <param name="Visible"><c>true</c> = "The translation shows", <c>false</c> = "Not translated".</param>
 public sealed record LocalPackConfirmation(DateTimeOffset At, bool Visible);
-
-/// <summary>A game session with the pack installed that ended too soon to be play (task 75, <see cref="Launch.GameCrashRule"/>).</summary>
-/// <param name="At">When the game closed.</param>
-/// <param name="Lasted">How long it ran.</param>
-/// <param name="ExitCode">Its exit code, where the app knows it.</param>
-public sealed record LocalPackCrash(DateTimeOffset At, TimeSpan Lasted, int? ExitCode = null);
 
 /// <summary>What an update job (task 56) changed against the revision it builds on.</summary>
 /// <param name="BaseRevision">The base pack's revision; the pack is the next one.</param>
@@ -582,8 +574,7 @@ public sealed class LocalPackStore
                 p.State == PullRequestState.Open ? null : p.State.ToString().ToLowerInvariant(),
                 p.StateAt?.ToUniversalTime()) : null,
             report.Draft is > 1 ? report.Draft : null,
-            report.Crash is { } c ? new CrashJson(c.At.ToUniversalTime(), (long)c.Lasted.TotalMilliseconds, c.ExitCode) : null,
-            report.Confirmed is { } confirmed ? new ConfirmedJson(confirmed.At.ToUniversalTime(), confirmed.Visible) : null);
+            Confirmed: report.Confirmed is { } confirmed ? new ConfirmedJson(confirmed.At.ToUniversalTime(), confirmed.Visible) : null);
         AtomicFile.WriteAllBytes(path, JsonSerializer.SerializeToUtf8Bytes(json, WriteOptions.GetTypeInfo(typeof(LocalPackReportJson))));
     }
 
@@ -632,12 +623,11 @@ public sealed class LocalPackStore
             json.KeptAsIs,
             json.SizeBytes,
             json.InGameLanguage,
-            json.Tried,
+            json.Tried ?? json.Crash?.At, // Short sessions used to be kept as crashes: they count as played.
             json.ShareDismissed == true,
             json.Update is { BaseRevision: >= 1 } u ? new LocalPackUpdate(u.BaseRevision, Math.Max(0, u.Added), Math.Max(0, u.Changed), Math.Max(0, u.Removed)) : null,
             ReadPublished(json.Published),
             json.Draft is > 1 ? json.Draft : null,
-            json.Crash is { LastedMs: >= 0 } crash ? new LocalPackCrash(crash.At, TimeSpan.FromMilliseconds(crash.LastedMs), crash.ExitCode) : null,
             json.Confirmed is { } confirmed ? new LocalPackConfirmation(confirmed.At, confirmed.Visible) : null);
     }
 
@@ -693,7 +683,8 @@ internal sealed record LocalPackReportJson(
 
 internal sealed record ConfirmedJson(DateTimeOffset At, bool Visible);
 
-internal sealed record CrashJson(DateTimeOffset At, long LastedMs, int? ExitCode = null);
+/// <summary>Only read, from reports written while a short session was taken for a crash.</summary>
+internal sealed record CrashJson(DateTimeOffset At);
 
 internal sealed record PublishedJson(
     string? Registry,

@@ -5,7 +5,7 @@ namespace AiLocalPack.Desktop.Tests.Generation;
 /// <summary>A long Fix with AI thread folds its earlier rounds and long step lists (design §6, "one conversation").</summary>
 public sealed class FixThreadFoldTests
 {
-    private static FixSystemItem System(string text) => new(text, false);
+    private static FixSystemItem System(string text) => new(text);
 
     private static FixPlayerItem Player(string text) => new(text, []);
 

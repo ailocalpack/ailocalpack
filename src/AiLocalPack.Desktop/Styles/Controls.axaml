@@ -2275,7 +2275,6 @@
     <Style Selector="TextBlock.fixSystem"><Setter Property="Foreground" Value="{DynamicResource AppFaintBrush}" /></Style>
     <Style Selector="TextBlock.fixValue.ok"><Setter Property="Foreground" Value="{DynamicResource AppOkBrush}" /></Style>
     <Style Selector="TextBlock.fixValue.bad"><Setter Property="Foreground" Value="{DynamicResource AppBadBrush}" /></Style>
-    <Style Selector="TextBlock.fixSystem.bad"><Setter Property="Foreground" Value="{DynamicResource AppBadBrush}" /></Style>
     <!-- Markdown in chat replies (Views/MarkdownView): paragraphs, headings, code, quotes, lists, rules, tables -->
     <Style Selector="StackPanel.md"><Setter Property="Spacing" Value="8" /></Style>
     <Style Selector="SelectableTextBlock.md">

@@ -4528,9 +4528,6 @@
   <data name="Game_Action_FixWithAi" xml:space="preserve">
     <value>Popraw z AI</value>
   </data>
-  <data name="Game_Caption_Crashed" xml:space="preserve">
-    <value>Wersja robocza {0} · gra zamknęła się po {1} s</value>
-  </data>
   <data name="Fix_Intro" xml:space="preserve">
     <value>Opisz {0} własnymi słowami, co jest nie tak. Pracuje na tych samych plikach gry i tworzy nowy szkic; stary zostaje do publikacji.</value>
   </data>
@@ -4563,9 +4560,6 @@
   </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Logi i zrzuty ekranu trafiają tylko do twojego agenta; nic nie jest publikowane.</value>
-  </data>
-  <data name="Fix_Chip_Crash_Text" xml:space="preserve">
-    <value>Gra wyłącza się zaraz po pierwszym ekranie ładowania.</value>
   </data>
   <data name="Fix_Attach_Session" xml:space="preserve">
     <value>Sesja</value>
@@ -4618,12 +4612,6 @@
   <data name="Fix_System_Built_Skipped" xml:space="preserve">
     <value>Wersja robocza {0} gotowa · test pominięty</value>
   </data>
-  <data name="Fix_System_Crashed" xml:space="preserve">
-    <value>Zagrano z wersją roboczą {0} · gra zamknęła się po {1} s</value>
-  </data>
-  <data name="Fix_NotCrash" xml:space="preserve">
-    <value>To nie awaria, sam zamknąłem</value>
-  </data>
   <data name="Fix_System_Played" xml:space="preserve">
     <value>Zagrano z wersją roboczą {0}</value>
   </data>
@@ -4674,9 +4662,6 @@
   </data>
   <data name="Fix_Pill_Works" xml:space="preserve">
     <value>działa</value>
-  </data>
-  <data name="Fix_Pill_Crashed" xml:space="preserve">
-    <value>awaria</value>
   </data>
   <data name="Fix_Pill_New" xml:space="preserve">
     <value>nowa</value>
@@ -4771,9 +4756,6 @@
   <data name="Fix_Draft_Name" xml:space="preserve">
     <value>Wersja robocza {0}</value>
   </data>
-  <data name="Fix_Draft_StatusCrashed" xml:space="preserve">
-    <value>gra zamknęła się po {0} s</value>
-  </data>
   <data name="Fix_Draft_StatusTried" xml:space="preserve">
     <value>sprawdzona w grze</value>
   </data>
@@ -4800,18 +4782,6 @@
   </data>
   <data name="Fix_Activity_Task" xml:space="preserve">
     <value>Poprawianie · {0}</value>
-  </data>
-  <data name="Fix_Crash_Banner" xml:space="preserve">
-    <value>Gra zamknęła się {0} s po uruchomieniu z zainstalowanym tłumaczeniem (wersja robocza {1}). Zapisy gry są nietknięte.</value>
-  </data>
-  <data name="Fix_Crash_Restore" xml:space="preserve">
-    <value>Przywróć oryginalne pliki</value>
-  </data>
-  <data name="Activity_Event_TranslationCrashed" xml:space="preserve">
-    <value>Gra zamknęła się zaraz po uruchomieniu</value>
-  </data>
-  <data name="Activity_Detail_TranslationCrashed" xml:space="preserve">
-    <value>Z zainstalowanym «{0}», po {1} s. Poproś agenta o poprawkę.</value>
   </data>
   <data name="Fix_Working_Short" xml:space="preserve">
     <value>Pracuje nad tym…</value>

@@ -4528,9 +4528,6 @@
   <data name="Game_Action_FixWithAi" xml:space="preserve">
     <value>Correggi con l'IA</value>
   </data>
-  <data name="Game_Caption_Crashed" xml:space="preserve">
-    <value>Bozza {0} · il gioco si è chiuso dopo {1} s</value>
-  </data>
   <data name="Fix_Intro" xml:space="preserve">
     <value>Spiega a {0} con parole tue cosa non va. Lavora sugli stessi file del gioco e crea una nuova bozza; quella vecchia resta finché non pubblichi.</value>
   </data>
@@ -4563,9 +4560,6 @@
   </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Log e screenshot vanno solo al tuo agente; non viene pubblicato nulla.</value>
-  </data>
-  <data name="Fix_Chip_Crash_Text" xml:space="preserve">
-    <value>Il gioco si chiude subito dopo la prima schermata di caricamento.</value>
   </data>
   <data name="Fix_Attach_Session" xml:space="preserve">
     <value>Sessione</value>
@@ -4618,12 +4612,6 @@
   <data name="Fix_System_Built_Skipped" xml:space="preserve">
     <value>Bozza {0} creata · test saltato</value>
   </data>
-  <data name="Fix_System_Crashed" xml:space="preserve">
-    <value>Hai giocato la bozza {0} · il gioco si è chiuso dopo {1} s</value>
-  </data>
-  <data name="Fix_NotCrash" xml:space="preserve">
-    <value>Non è un crash, l’ho chiuso io</value>
-  </data>
   <data name="Fix_System_Played" xml:space="preserve">
     <value>Hai giocato la bozza {0}</value>
   </data>
@@ -4674,9 +4662,6 @@
   </data>
   <data name="Fix_Pill_Works" xml:space="preserve">
     <value>funziona</value>
-  </data>
-  <data name="Fix_Pill_Crashed" xml:space="preserve">
-    <value>crash</value>
   </data>
   <data name="Fix_Pill_New" xml:space="preserve">
     <value>nuova</value>
@@ -4771,9 +4756,6 @@
   <data name="Fix_Draft_Name" xml:space="preserve">
     <value>Bozza {0}</value>
   </data>
-  <data name="Fix_Draft_StatusCrashed" xml:space="preserve">
-    <value>il gioco si è chiuso dopo {0} s</value>
-  </data>
   <data name="Fix_Draft_StatusTried" xml:space="preserve">
     <value>provata nel gioco</value>
   </data>
@@ -4800,18 +4782,6 @@
   </data>
   <data name="Fix_Activity_Task" xml:space="preserve">
     <value>Correzione · {0}</value>
-  </data>
-  <data name="Fix_Crash_Banner" xml:space="preserve">
-    <value>Il gioco si è chiuso {0} s dopo l'avvio con la tua traduzione (bozza {1}) installata. I salvataggi sono intatti.</value>
-  </data>
-  <data name="Fix_Crash_Restore" xml:space="preserve">
-    <value>Ripristina i file originali</value>
-  </data>
-  <data name="Activity_Event_TranslationCrashed" xml:space="preserve">
-    <value>Il gioco si è chiuso subito dopo l'avvio</value>
-  </data>
-  <data name="Activity_Detail_TranslationCrashed" xml:space="preserve">
-    <value>Con «{0}» installata, dopo {1} s. Chiedi all'agente di correggerla.</value>
   </data>
   <data name="Fix_Working_Short" xml:space="preserve">
     <value>Al lavoro…</value>

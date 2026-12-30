@@ -240,55 +240,6 @@ public sealed class FixJobStateTests : IDisposable
     }
 }
 
-/// <summary>When a session with an AI translation installed reads as a crash (task 75).</summary>
-public sealed class GameCrashRuleTests
-{
-    private static readonly DateTimeOffset T0 = new(2026, 11, 14, 12, 0, 0, TimeSpan.Zero);
-
-    [Theory]
-    [InlineData(4, true)]
-    [InlineData(29.9, true)]
-    [InlineData(30, false)]
-    [InlineData(600, false)]
-    public void A_session_shorter_than_30_seconds_is_a_crash(double seconds, bool crash)
-    {
-        // Arrange
-        var ended = new GameSessionEnded(GameId.Steam(620), T0, T0.AddSeconds(seconds));
-
-        // Act
-        var isCrash = GameCrashRule.IsCrash(ended);
-
-        // Assert
-        isCrash.Should().Be(crash);
-    }
-
-    [Fact]
-    public void A_game_that_loads_long_gets_its_test_runs_watch_as_the_window()
-    {
-        // Arrange
-        var ended = new GameSessionEnded(GameId.Steam(371970), T0, T0.AddSeconds(45));
-
-        // Act
-        var isCrash = GameCrashRule.IsCrash(ended, TimeSpan.FromSeconds(58));
-
-        // Assert
-        isCrash.Should().BeTrue();
-    }
-
-    [Fact]
-    public void A_watch_shorter_than_30_seconds_keeps_the_30_second_window()
-    {
-        // Arrange
-        var watch = TimeSpan.FromSeconds(10);
-
-        // Act
-        var window = GameCrashRule.WindowFor(watch);
-
-        // Assert
-        window.Should().Be(TimeSpan.FromSeconds(30));
-    }
-}
-
 /// <summary>Folder copies for drafts (task 75).</summary>
 public sealed class FolderCopyTests : IDisposable
 {

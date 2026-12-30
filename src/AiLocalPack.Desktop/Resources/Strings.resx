@@ -4440,9 +4440,6 @@
   <data name="Game_Action_FixWithAi" xml:space="preserve">
     <value>Fix with AI</value>
   </data>
-  <data name="Game_Caption_Crashed" xml:space="preserve">
-    <value>Draft {0} · the game closed after {1} s</value>
-  </data>
   <data name="Fix_Intro" xml:space="preserve">
     <value>Tell {0} what's wrong, in your own words. It works on the same game files and makes a new draft; the old draft stays until you publish.</value>
   </data>
@@ -4475,9 +4472,6 @@
   </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Logs and screenshots go only to your agent; nothing is published.</value>
-  </data>
-  <data name="Fix_Chip_Crash_Text" xml:space="preserve">
-    <value>The game crashes right after the first loading screen.</value>
   </data>
   <data name="Fix_Attach_Session" xml:space="preserve">
     <value>Session</value>
@@ -4530,12 +4524,6 @@
   <data name="Fix_System_Built_Skipped" xml:space="preserve">
     <value>Draft {0} built · test run skipped</value>
   </data>
-  <data name="Fix_System_Crashed" xml:space="preserve">
-    <value>You played Draft {0} · the game closed after {1} s</value>
-  </data>
-  <data name="Fix_NotCrash" xml:space="preserve">
-    <value>Not a crash, I closed it</value>
-  </data>
   <data name="Fix_System_Played" xml:space="preserve">
     <value>You played Draft {0}</value>
   </data>
@@ -4586,9 +4574,6 @@
   </data>
   <data name="Fix_Pill_Works" xml:space="preserve">
     <value>works</value>
-  </data>
-  <data name="Fix_Pill_Crashed" xml:space="preserve">
-    <value>crashed</value>
   </data>
   <data name="Fix_Pill_New" xml:space="preserve">
     <value>new</value>
@@ -4683,9 +4668,6 @@
   <data name="Fix_Draft_Name" xml:space="preserve">
     <value>Draft {0}</value>
   </data>
-  <data name="Fix_Draft_StatusCrashed" xml:space="preserve">
-    <value>the game closed after {0} s</value>
-  </data>
   <data name="Fix_Draft_StatusTried" xml:space="preserve">
     <value>tried in game</value>
   </data>
@@ -4712,18 +4694,6 @@
   </data>
   <data name="Fix_Activity_Task" xml:space="preserve">
     <value>Fixing · {0}</value>
-  </data>
-  <data name="Fix_Crash_Banner" xml:space="preserve">
-    <value>The game closed {0} s after it started with your translation (Draft {1}) installed. Your saves are untouched.</value>
-  </data>
-  <data name="Fix_Crash_Restore" xml:space="preserve">
-    <value>Restore original files</value>
-  </data>
-  <data name="Activity_Event_TranslationCrashed" xml:space="preserve">
-    <value>The game closed right after it started</value>
-  </data>
-  <data name="Activity_Detail_TranslationCrashed" xml:space="preserve">
-    <value>With «{0}» installed, after {1} s. Ask the agent to fix it.</value>
   </data>
   <data name="Fix_Working_Short" xml:space="preserve">
     <value>Working on it…</value>

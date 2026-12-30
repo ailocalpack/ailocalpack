@@ -4402,9 +4402,6 @@
   <data name="Game_Action_FixWithAi" xml:space="preserve">
     <value>Mit KI korrigieren</value>
   </data>
-  <data name="Game_Caption_Crashed" xml:space="preserve">
-    <value>Entwurf {0} · das Spiel schloss sich nach {1} s</value>
-  </data>
   <data name="Fix_Intro" xml:space="preserve">
     <value>Beschreibe {0} in eigenen Worten, was nicht stimmt. Es arbeitet an denselben Spieldateien und erstellt einen neuen Entwurf; der alte bleibt, bis du veröffentlichst.</value>
   </data>
@@ -4437,9 +4434,6 @@
   </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Logs und Screenshots gehen nur an deinen Agenten; nichts wird veröffentlicht.</value>
-  </data>
-  <data name="Fix_Chip_Crash_Text" xml:space="preserve">
-    <value>Das Spiel stürzt direkt nach dem ersten Ladebildschirm ab.</value>
   </data>
   <data name="Fix_Attach_Session" xml:space="preserve">
     <value>Sitzung</value>
@@ -4492,12 +4486,6 @@
   <data name="Fix_System_Built_Skipped" xml:space="preserve">
     <value>Entwurf {0} erstellt · Testlauf übersprungen</value>
   </data>
-  <data name="Fix_System_Crashed" xml:space="preserve">
-    <value>Du hast Entwurf {0} gespielt · das Spiel schloss sich nach {1} s</value>
-  </data>
-  <data name="Fix_NotCrash" xml:space="preserve">
-    <value>Kein Absturz, ich habe es beendet</value>
-  </data>
   <data name="Fix_System_Played" xml:space="preserve">
     <value>Du hast Entwurf {0} gespielt</value>
   </data>
@@ -4548,9 +4536,6 @@
   </data>
   <data name="Fix_Pill_Works" xml:space="preserve">
     <value>funktioniert</value>
-  </data>
-  <data name="Fix_Pill_Crashed" xml:space="preserve">
-    <value>abgestürzt</value>
   </data>
   <data name="Fix_Pill_New" xml:space="preserve">
     <value>neu</value>
@@ -4645,9 +4630,6 @@
   <data name="Fix_Draft_Name" xml:space="preserve">
     <value>Entwurf {0}</value>
   </data>
-  <data name="Fix_Draft_StatusCrashed" xml:space="preserve">
-    <value>das Spiel schloss sich nach {0} s</value>
-  </data>
   <data name="Fix_Draft_StatusTried" xml:space="preserve">
     <value>im Spiel ausprobiert</value>
   </data>
@@ -4674,18 +4656,6 @@
   </data>
   <data name="Fix_Activity_Task" xml:space="preserve">
     <value>Korrektur · {0}</value>
-  </data>
-  <data name="Fix_Crash_Banner" xml:space="preserve">
-    <value>Das Spiel schloss sich {0} s nach dem Start mit deiner Übersetzung (Entwurf {1}). Deine Spielstände sind unberührt.</value>
-  </data>
-  <data name="Fix_Crash_Restore" xml:space="preserve">
-    <value>Originaldateien wiederherstellen</value>
-  </data>
-  <data name="Activity_Event_TranslationCrashed" xml:space="preserve">
-    <value>Das Spiel schloss sich gleich nach dem Start</value>
-  </data>
-  <data name="Activity_Detail_TranslationCrashed" xml:space="preserve">
-    <value>Mit «{0}» installiert, nach {1} s. Lass es vom Agenten korrigieren.</value>
   </data>
   <data name="Fix_Working_Short" xml:space="preserve">
     <value>Arbeitet daran…</value>

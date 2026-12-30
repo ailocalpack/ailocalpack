@@ -165,8 +165,7 @@ internal static partial class GenJobCommands
             {
                 var report = n == current?.Report.DraftNumber ? current.Report : LocalPackStore.SnapshotReportOf(new FixFiles(entry.Folder).DraftPackFolder(n));
                 var mark = n == current?.Report.DraftNumber ? " (current)" : "";
-                var played = report?.Crash is { } crash ? string.Create(CultureInfo.InvariantCulture, $", the game closed after {crash.Lasted.TotalSeconds:0.#} s")
-                    : report?.Tried is not null ? ", tried in game" : ", not tried yet";
+                var played = report?.Tried is not null ? ", tried in game" : ", not tried yet";
                 output.WriteLine($"Draft {n}{mark}: test run {report?.TestRun.Outcome.ToString().ToLowerInvariant() ?? "unknown"}{played}");
             }
 

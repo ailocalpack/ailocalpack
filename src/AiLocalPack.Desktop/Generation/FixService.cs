@@ -1,4 +1,3 @@
-using System.Globalization;
 using AiLocalPack.Core.Activity;
 using AiLocalPack.Core.Games;
 using AiLocalPack.Core.Generation;
@@ -53,10 +52,8 @@ public sealed record FixLiveView(IReadOnlyList<FixActivity> Activity, AgentPermi
 /// Fixes with AI in the app (task 75, design §6e): sends the player's requests about a conversation's result (a
 /// completed job and its local pack; the game's current one, <see cref="GenerationService.ResultOf(GameId)"/>, when no job is named)
 /// to the job's agent in the background, one at a time per game, and streams the steps; applies or drops a plan; goes back to an earlier draft. A running fix
-/// is an Activity task. When the game closes right after it started with the result's pack installed
-/// (<see cref="LocalPacks.Crashed"/>), an Activity decision offers a fix; it is settled once a request is sent. The
-/// attachments of a crash: the session, the game's log written since it started (<see cref="GameLogs"/>, copied into
-/// the job's <c>fix/attachments/</c>) and the draft's changes. <see cref="Changed"/> tells the pages (any thread);
+/// is an Activity task. The game's log (<see cref="GameLogs"/>) and
+/// screenshots the player attaches are copied into the job's <c>fix/attachments/</c>. <see cref="Changed"/> tells the pages (any thread);
 /// <see cref="Progressed"/> only that the running turn went on, so a page doesn't read the whole conversation again at
 /// every step. What the player writes meanwhile waits (<see cref="Queue"/>) and is sent as one request when the turn
 /// ends well; after a stop, a failure or a plan it goes back to the composer (<see cref="TakeQueued"/>). A permission
@@ -104,7 +101,6 @@ public sealed class FixService : IDisposable
         _time = time;
         _desk = desk;
         _logger = logger ?? (ILogger)NullLogger.Instance;
-        _localPacks.Crashed += OnCrashed;
         _desk.Changed += OnPermission;
 
         // Questions of an app that closed meanwhile: nobody waits for their answer any more.
@@ -287,53 +283,6 @@ public sealed class FixService : IDisposable
         }
     }
 
-    /// <summary>
-    /// "Not a crash, I closed it" on the current draft's crash line: the session counts as tried (so the draft can be
-    /// published) and the Activity decision is settled.
-    /// </summary>
-    public void DismissCrash(GameId game, string? job = null)
-    {
-        if (Of(game, job) is not { Pack: { Report.Crash: not null } pack })
-        {
-            return;
-        }
-
-        _localPacks.DismissCrash(pack);
-        _activity.ResolveGame(game, e => e.Kind == ActivityEventKind.TranslationCrashed);
-        Changed?.Invoke(this, game);
-    }
-
-    /// <summary>The attachments a crash brings: the session, the game's log since it started (when found) and the draft's changes.</summary>
-    public IReadOnlyList<FixAttachment> CrashAttachments(Game game, string? job = null)
-    {
-        ArgumentNullException.ThrowIfNull(game);
-        if (Of(game.Id, job) is not { } view)
-        {
-            return [];
-        }
-
-        var list = new List<FixAttachment>();
-        if (view.Pack?.Report.Crash is { } crash)
-        {
-            list.Add(FixAttachment.Session(crash.Lasted, crash.ExitCode));
-            var engine = EngineKind.TryParse(game.Engine, out var kind) ? kind.Engine : GameEngine.Unknown;
-            if (GameLogs.Find(game.InstallPath, engine, _environment, crash.At - crash.Lasted) is { } log)
-            {
-                try
-                {
-                    list.Add(new FixFiles(view.Entry.Folder).AddLog(log.Name, log.Lines));
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                {
-                    _logger.LogWarning(e, "Couldn't keep the game log {Log} for a fix", log.Path);
-                }
-            }
-        }
-
-        list.Add(FixAttachment.Changes());
-        return list;
-    }
-
     /// <summary>Copies a screenshot the player picked into the job's attachments; <c>null</c> when it can't be read.</summary>
     public FixAttachment? AddScreenshot(GameId game, string path, string? job = null)
     {
@@ -402,14 +351,14 @@ public sealed class FixService : IDisposable
     public Task<bool> SendAsync(Game game, string text, IReadOnlyList<FixAttachment> attachments, string? job = null)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return RunAsync(game, job, "send", (runner, entry, progress, token) => runner.SendAsync(entry, new FixRequest(text, attachments), progress, token), resolveCrash: true);
+        return RunAsync(game, job, "send", (runner, entry, progress, token) => runner.SendAsync(entry, new FixRequest(text, attachments), progress, token));
     }
 
     /// <summary><c>Apply the plan</c>: builds the next draft from the plan's changes. Never throws.</summary>
     public Task<bool> ApplyPlanAsync(Game game, int turn, string? job = null)
     {
         ArgumentNullException.ThrowIfNull(game);
-        return RunAsync(game, job, "apply", (runner, entry, progress, token) => runner.ApplyPlanAsync(entry, turn, progress, token), resolveCrash: false);
+        return RunAsync(game, job, "apply", (runner, entry, progress, token) => runner.ApplyPlanAsync(entry, turn, progress, token));
     }
 
     /// <summary><c>Change the request</c>: drops the plan. Never throws.</summary>
@@ -489,14 +438,13 @@ public sealed class FixService : IDisposable
 
     public void Dispose()
     {
-        _localPacks.Crashed -= OnCrashed;
         _desk.Changed -= OnPermission;
         _quit.Cancel();
         _quit.Dispose();
     }
 
     /// <summary>Runs one fix action in the background; <c>false</c> when it couldn't start (busy, no result, the agent unknown, disk).</summary>
-    private async Task<bool> RunAsync(Game game, string? job, string what, Func<IFixRunner, GenerationJobEntry, IProgress<FixProgress>, CancellationToken, Task<FixTurn>> run, bool resolveCrash)
+    private async Task<bool> RunAsync(Game game, string? job, string what, Func<IFixRunner, GenerationJobEntry, IProgress<FixProgress>, CancellationToken, Task<FixTurn>> run)
     {
         if (_jobs.ResultOf(game.Id, job) is not { } result)
         {
@@ -554,11 +502,6 @@ public sealed class FixService : IDisposable
         {
             var runner = _factory.Create(game, entry);
             started = true;
-            if (resolveCrash)
-            {
-                _activity.ResolveGame(game.Id, e => e.Kind == ActivityEventKind.TranslationCrashed);
-            }
-
             var turn = await Task.Run(() => run(runner, entry, progress, cancel.Token), cancel.Token).ConfigureAwait(false);
             goOn = turn.Outcome is FixTurnOutcome.Changed or FixTurnOutcome.Answered;
             _logger.LogInformation("Fix ({What}) of {Game}: {Outcome}", what, game.Id, turn.Outcome);
@@ -621,25 +564,6 @@ public sealed class FixService : IDisposable
         }
 
         Progressed?.Invoke(this, request.Game);
-    }
-
-    private void OnCrashed(object? sender, LocalPack pack)
-    {
-        var game = pack.Manifest.Game;
-        if (_jobs.ResultOf(game, pack.Report.Job) is not { } result || pack.Report.Crash is not { } crash)
-        {
-            return;
-        }
-
-        _activity.Add(ActivityEvent.Create(ActivityEventKind.TranslationCrashed, crash.At) with
-        {
-            Game = game,
-            GameName = result.Job.GameName,
-            PackTitle = pack.Manifest.Title,
-            Detail = Math.Max(1, Math.Round(crash.Lasted.TotalSeconds)).ToString(CultureInfo.InvariantCulture),
-            Key = $"translation-crashed:{result.Job.Id}:{pack.Report.DraftNumber}:{crash.At.ToUnixTimeSeconds()}",
-        });
-        Changed?.Invoke(this, game);
     }
 
     private void Recover(GenerationJobEntry entry)

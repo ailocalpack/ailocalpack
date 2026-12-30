@@ -17,7 +17,7 @@ public sealed partial class FixWithAiTests
 {
     private static async Task<(InstallBed Bed, FixViewModel Fix)> WorkingAsync(params FixActivity[] activity)
     {
-        var (bed, page, _) = await CrashedAsync();
+        var (bed, page, _) = await PlayedAsync();
         Fixes(bed).Hold = true;
         Fixes(bed).Activity = activity;
         var fix = page.Generation.Fix!;

@@ -4276,9 +4276,6 @@
   <data name="Game_Action_FixWithAi" xml:space="preserve">
     <value>用 AI 修复</value>
   </data>
-  <data name="Game_Caption_Crashed" xml:space="preserve">
-    <value>草稿 {0} · 游戏在 {1} 秒后关闭</value>
-  </data>
   <data name="Fix_Intro" xml:space="preserve">
     <value>用你自己的话告诉 {0} 哪里不对。它基于同一套游戏文件工作并生成新草稿；旧草稿会保留到你发布为止。</value>
   </data>
@@ -4311,9 +4308,6 @@
   </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>日志和截图只发给你的代理，不会公开。</value>
-  </data>
-  <data name="Fix_Chip_Crash_Text" xml:space="preserve">
-    <value>游戏在第一个加载画面之后立刻崩溃。</value>
   </data>
   <data name="Fix_Attach_Session" xml:space="preserve">
     <value>会话</value>
@@ -4366,12 +4360,6 @@
   <data name="Fix_System_Built_Skipped" xml:space="preserve">
     <value>草稿 {0} 已生成 · 跳过试运行</value>
   </data>
-  <data name="Fix_System_Crashed" xml:space="preserve">
-    <value>你试玩了草稿 {0} · 游戏在 {1} 秒后关闭</value>
-  </data>
-  <data name="Fix_NotCrash" xml:space="preserve">
-    <value>不是崩溃，是我自己关的</value>
-  </data>
   <data name="Fix_System_Played" xml:space="preserve">
     <value>你试玩了草稿 {0}</value>
   </data>
@@ -4422,9 +4410,6 @@
   </data>
   <data name="Fix_Pill_Works" xml:space="preserve">
     <value>可用</value>
-  </data>
-  <data name="Fix_Pill_Crashed" xml:space="preserve">
-    <value>崩溃</value>
   </data>
   <data name="Fix_Pill_New" xml:space="preserve">
     <value>新</value>
@@ -4519,9 +4504,6 @@
   <data name="Fix_Draft_Name" xml:space="preserve">
     <value>草稿 {0}</value>
   </data>
-  <data name="Fix_Draft_StatusCrashed" xml:space="preserve">
-    <value>游戏在 {0} 秒后关闭</value>
-  </data>
   <data name="Fix_Draft_StatusTried" xml:space="preserve">
     <value>已在游戏中试玩</value>
   </data>
@@ -4548,18 +4530,6 @@
   </data>
   <data name="Fix_Activity_Task" xml:space="preserve">
     <value>正在修复 · {0}</value>
-  </data>
-  <data name="Fix_Crash_Banner" xml:space="preserve">
-    <value>安装了你的翻译（草稿 {1}）后，游戏在启动 {0} 秒后关闭。你的存档没有被改动。</value>
-  </data>
-  <data name="Fix_Crash_Restore" xml:space="preserve">
-    <value>恢复原始文件</value>
-  </data>
-  <data name="Activity_Event_TranslationCrashed" xml:space="preserve">
-    <value>游戏启动后立刻关闭</value>
-  </data>
-  <data name="Activity_Detail_TranslationCrashed" xml:space="preserve">
-    <value>安装了「{0}」，{1} 秒后。让代理来修复。</value>
   </data>
   <data name="Fix_Working_Short" xml:space="preserve">
     <value>正在处理…</value>

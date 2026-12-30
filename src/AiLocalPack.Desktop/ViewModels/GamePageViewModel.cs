@@ -354,8 +354,8 @@ public sealed partial class GamePageViewModel : PageViewModel
         _ => "IconSparkles",
     };
 
-    /// <summary>View progress, Resume, Fix with AI and Create with AI are teal (generation), the others the accent.</summary>
-    public bool IsPrimaryGen => Action.Kind is GamePrimaryActionKind.ViewProgress or GamePrimaryActionKind.ResumeGeneration or GamePrimaryActionKind.FixWithAi or GamePrimaryActionKind.Generate;
+    /// <summary>View progress, Resume and Create with AI are teal (generation), the others the accent.</summary>
+    public bool IsPrimaryGen => Action.Kind is GamePrimaryActionKind.ViewProgress or GamePrimaryActionKind.ResumeGeneration or GamePrimaryActionKind.Generate;
 
     /// <summary>The loader icon turns while the job runs.</summary>
     public bool IsPrimarySpinning => Action.Kind == GamePrimaryActionKind.ViewProgress;
@@ -822,20 +822,10 @@ public sealed partial class GamePageViewModel : PageViewModel
             return;
         }
 
-        switch (Action.Kind)
+        if (Action.Kind is GamePrimaryActionKind.Generate or GamePrimaryActionKind.TranslateNewStrings
+            or GamePrimaryActionKind.ViewProgress or GamePrimaryActionKind.ReviewGlossary)
         {
-            case GamePrimaryActionKind.Generate or GamePrimaryActionKind.TranslateNewStrings
-                or GamePrimaryActionKind.ViewProgress or GamePrimaryActionKind.ReviewGlossary:
-                OpenGeneration();
-                break;
-            case GamePrimaryActionKind.FixWithAi:
-                if (_jobs.ResultOf(Game.Id) is { } crashed)
-                {
-                    Generation.Show(crashed.Job.Id);
-                }
-
-                SelectedTab = GamePageTab.Generation;
-                break;
+            OpenGeneration();
         }
     }
 

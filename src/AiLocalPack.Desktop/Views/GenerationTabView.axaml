@@ -479,27 +479,6 @@
         <TextBlock x:Name="GenFormHint" Classes="fixSystem" FontSize="12" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                    Text="{l:Loc Gen_Story_FormHint}" IsVisible="{Binding ShowForm}" />
 
-        <!-- Fix with AI (task 75, design §6e): the installed draft made the game close right after it started -->
-        <Border x:Name="FixCrashBanner" Classes="genBanner bad" IsVisible="{Binding Fix.ShowCrashBanner, FallbackValue=False}">
-            <DockPanel>
-                <Viewbox DockPanel.Dock="Left" Classes="icon" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top">
-                    <Path Classes="icon bannerIcon" Data="{StaticResource IconAlert}" />
-                </Viewbox>
-                <Button x:Name="FixRestore" DockPanel.Dock="Right" Classes="ghost sm" Margin="12,0,0,0" VerticalAlignment="Center"
-                        Command="{Binding Fix.RestoreCommand, FallbackValue={x:Null}}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Viewbox Classes="icon" Width="14" Height="14">
-                            <Path Classes="icon" Data="{StaticResource IconUndo}" Stroke="{Binding $self.(TextElement.Foreground)}" />
-                        </Viewbox>
-                        <TextBlock Text="{l:Loc Fix_Crash_Restore}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="FixBannerNotCrash" DockPanel.Dock="Right" Classes="ghost sm" Margin="12,0,0,0" VerticalAlignment="Center"
-                        Command="{Binding Fix.NotCrashCommand, FallbackValue={x:Null}}" Content="{l:Loc Fix_NotCrash}" />
-                <TextBlock FontSize="13" Text="{Binding Fix.CrashBannerText, FallbackValue={x:Null}}" TextWrapping="Wrap" VerticalAlignment="Center" />
-            </DockPanel>
-        </Border>
-
         <!-- The slim bar over the thread -->
         <Border x:Name="GenJobBar" Classes="genJobBar" IsVisible="{Binding ShowBar}">
             <Panel>
@@ -562,7 +541,7 @@
                                             <StackPanel Spacing="2">
                                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                                     <TextBlock FontWeight="Bold" Text="{Binding Name}" VerticalAlignment="Center" />
-                                                    <Border Classes="packTag" Classes.muted="{Binding IsMuted}" Classes.bad="{Binding IsBad}">
+                                                    <Border Classes="packTag" Classes.muted="{Binding IsMuted}">
                                                         <TextBlock Text="{Binding Pill}" VerticalAlignment="Center" />
                                                     </Border>
                                                 </StackPanel>
@@ -968,12 +947,8 @@
                                 <DataTemplate DataType="gp:FixSystemItem">
                                     <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
                                         <Border Classes="fixRule" />
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Classes="fixSystem" Classes.bad="{Binding IsBad}" FontSize="12" Text="{Binding Text}" TextWrapping="Wrap" MaxWidth="600"
-                                                       VerticalAlignment="Center" />
-                                            <Button x:Name="FixNotCrash" Classes="link" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasNotCrash}"
-                                                    Command="{Binding NotCrashCommand}" Content="{l:Loc Fix_NotCrash}" />
-                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Classes="fixSystem" FontSize="12" Text="{Binding Text}" TextWrapping="Wrap" MaxWidth="600"
+                                                   VerticalAlignment="Center" />
                                         <Border Grid.Column="2" Classes="fixRule" />
                                     </Grid>
                                 </DataTemplate>
@@ -1204,7 +1179,7 @@
                                                 <StackPanel Spacing="12" DataContext="{Binding Change}" x:DataType="gp:FixChangeCard">
                                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                                         <TextBlock FontWeight="Bold" FontSize="15" Text="{Binding Title}" VerticalAlignment="Center" />
-                                                        <Border Classes="packTag" Classes.muted="{Binding PillIsMuted}" Classes.gen="{Binding PillIsNew}" Classes.bad="{Binding PillIsBad}">
+                                                        <Border Classes="packTag" Classes.muted="{Binding PillIsMuted}" Classes.gen="{Binding PillIsNew}">
                                                             <TextBlock Text="{Binding Pill}" VerticalAlignment="Center" />
                                                         </Border>
                                                     </StackPanel>

@@ -4,7 +4,6 @@ using AiLocalPack.Core.Launch;
 using AiLocalPack.Core.Packs;
 using AiLocalPack.Core.Publishing;
 using AiLocalPack.Desktop.Library;
-using AiLocalPack.Pipeline;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -35,28 +34,19 @@ public sealed class LocalPacks
 {
     private readonly LocalPackStore _store;
     private readonly InstalledPackStore _installed;
-    private readonly TestRunBaselines? _baselines;
     private readonly ILogger _logger;
 
-    /// <param name="baselines">The test run's measures: a game that loads long gets a longer crash window (<see cref="GameCrashRule.WindowFor"/>).</param>
-    public LocalPacks(LocalPackStore store, InstalledPackStore installed, GameSessions sessions, TestRunBaselines? baselines = null, ILogger<LocalPacks>? logger = null)
+    public LocalPacks(LocalPackStore store, InstalledPackStore installed, GameSessions sessions, ILogger<LocalPacks>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(sessions);
         _store = store;
         _installed = installed;
-        _baselines = baselines;
         _logger = logger ?? NullLogger<LocalPacks>.Instance;
         sessions.Changed += OnSessionChanged;
     }
 
     /// <summary>Raised (on any thread) when a game's local packs changed: deleted, marked tried, "Not now".</summary>
     public event EventHandler<GameId>? Changed;
-
-    /// <summary>
-    /// Raised (on any thread) when the game closed within <see cref="GameCrashRule.Threshold"/> of starting with a local
-    /// pack installed (task 75): the pack is marked crashed (not tried), and the player is offered a fix with AI.
-    /// </summary>
-    public event EventHandler<LocalPack>? Crashed;
 
     /// <summary>The game's local packs, by language and ID. Reads the disk.</summary>
     public IReadOnlyList<LocalPack> List(GameId game) => _store.List(game);
@@ -147,19 +137,6 @@ public sealed class LocalPacks
     public void MarkTried(GameId game, string language, string id, DateTimeOffset at) =>
         Change(game, language, id, r => r.Tried is null ? r with { Tried = at } : r);
 
-    /// <summary>
-    /// "Not a crash, I closed it": the short session was the player's own (a look at the menu), so it counts as tried at
-    /// the time the game closed (the first time only) and the crash goes. Nothing when the pack has no crash.
-    /// </summary>
-    public void DismissCrash(LocalPack pack)
-    {
-        ArgumentNullException.ThrowIfNull(pack);
-        Change(pack.Manifest.Game, pack.Manifest.Language, pack.Manifest.Id, r => r.Crash is { } crash
-            ? r with { Crash = null, Tried = r.Tried ?? crash.At }
-            : r);
-        _logger.LogInformation("Local pack {Pack} of {Game}: the player says the short session wasn't a crash", pack.Manifest.Id, pack.Manifest.Game);
-    }
-
     /// <summary>The player's answer to the test run's screenshot: the translation shows in the game (<c>true</c>) or not.</summary>
     public void Confirm(LocalPack pack, bool visible)
     {
@@ -193,19 +170,6 @@ public sealed class LocalPacks
 
         if (_store.Find(record.Game, record.Language, record.PackId) is not { } pack || !IsInstalled(record, pack))
         {
-            return;
-        }
-
-        if (GameCrashRule.IsCrash(ended, _baselines?.WatchOf(record.Game)))
-        {
-            _logger.LogInformation("Local pack {Pack} of {Game}: the game closed {Duration} after it started", record.PackId, record.Game, ended.Duration);
-            var crash = new LocalPackCrash(ended.EndedAt, ended.Duration);
-            Change(record.Game, record.Language, record.PackId, r => r with { Crash = crash });
-            if (_store.Find(record.Game, record.Language, record.PackId) is { } crashed)
-            {
-                Crashed?.Invoke(this, crashed);
-            }
-
             return;
         }
 

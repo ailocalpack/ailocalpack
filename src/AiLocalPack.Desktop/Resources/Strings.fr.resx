@@ -4528,9 +4528,6 @@
   <data name="Game_Action_FixWithAi" xml:space="preserve">
     <value>Corriger avec l'IA</value>
   </data>
-  <data name="Game_Caption_Crashed" xml:space="preserve">
-    <value>Brouillon {0} · le jeu s'est fermé après {1} s</value>
-  </data>
   <data name="Fix_Intro" xml:space="preserve">
     <value>Dis à {0}, avec tes mots, ce qui ne va pas. Il travaille sur les mêmes fichiers du jeu et crée un nouveau brouillon ; l'ancien reste jusqu'à la publication.</value>
   </data>
@@ -4563,9 +4560,6 @@
   </data>
   <data name="Fix_Privacy" xml:space="preserve">
     <value>Les journaux et captures ne vont qu'à votre agent ; rien n'est publié.</value>
-  </data>
-  <data name="Fix_Chip_Crash_Text" xml:space="preserve">
-    <value>Le jeu plante juste après le premier écran de chargement.</value>
   </data>
   <data name="Fix_Attach_Session" xml:space="preserve">
     <value>Session</value>
@@ -4618,12 +4612,6 @@
   <data name="Fix_System_Built_Skipped" xml:space="preserve">
     <value>Brouillon {0} créé · test ignoré</value>
   </data>
-  <data name="Fix_System_Crashed" xml:space="preserve">
-    <value>Vous avez joué le brouillon {0} · le jeu s'est fermé après {1} s</value>
-  </data>
-  <data name="Fix_NotCrash" xml:space="preserve">
-    <value>Pas un plantage, je l’ai fermé</value>
-  </data>
   <data name="Fix_System_Played" xml:space="preserve">
     <value>Vous avez joué le brouillon {0}</value>
   </data>
@@ -4674,9 +4662,6 @@
   </data>
   <data name="Fix_Pill_Works" xml:space="preserve">
     <value>fonctionne</value>
-  </data>
-  <data name="Fix_Pill_Crashed" xml:space="preserve">
-    <value>a planté</value>
   </data>
   <data name="Fix_Pill_New" xml:space="preserve">
     <value>nouveau</value>
@@ -4771,9 +4756,6 @@
   <data name="Fix_Draft_Name" xml:space="preserve">
     <value>Brouillon {0}</value>
   </data>
-  <data name="Fix_Draft_StatusCrashed" xml:space="preserve">
-    <value>le jeu s'est fermé après {0} s</value>
-  </data>
   <data name="Fix_Draft_StatusTried" xml:space="preserve">
     <value>essayé en jeu</value>
   </data>
@@ -4800,18 +4782,6 @@
   </data>
   <data name="Fix_Activity_Task" xml:space="preserve">
     <value>Correction · {0}</value>
-  </data>
-  <data name="Fix_Crash_Banner" xml:space="preserve">
-    <value>Le jeu s'est fermé {0} s après son lancement avec votre traduction (brouillon {1}) installée. Vos sauvegardes sont intactes.</value>
-  </data>
-  <data name="Fix_Crash_Restore" xml:space="preserve">
-    <value>Restaurer les fichiers d'origine</value>
-  </data>
-  <data name="Activity_Event_TranslationCrashed" xml:space="preserve">
-    <value>Le jeu s'est fermé dès son lancement</value>
-  </data>
-  <data name="Activity_Detail_TranslationCrashed" xml:space="preserve">
-    <value>Avec « {0} » installée, après {1} s. Demandez à l'agent de corriger.</value>
   </data>
   <data name="Fix_Working_Short" xml:space="preserve">
     <value>En cours…</value>
