@@ -3,7 +3,9 @@ using AiLocalPack.Core.Games;
 using AiLocalPack.Core.Generation;
 using AiLocalPack.Core.Install;
 using AiLocalPack.Core.Launch;
+using AiLocalPack.Core.Steam;
 using AiLocalPack.Core.Storage;
+using AiLocalPack.Core.Stores;
 using AiLocalPack.Toolkit.Engines;
 using AiLocalPack.Toolkit.Generation;
 
@@ -33,7 +35,15 @@ public sealed partial class GameTestRunner
         GameDataFolders.For(gameFolder, new EngineDetector().Detect(gameFolder).Kind.Engine, game.Name, environment);
 
     /// <summary>The store that can start the game here and be followed, or <c>null</c>.</summary>
-    private Uri? StoreOf(Game game) => starter is not null && foreign is not null && processes is not null ? GameLaunchPlanner.StoreUrl(game) : null;
+    private Uri? StoreOf(Game game) =>
+        starter is not null && foreign is not null && processes is not null && !IsStoreReplaced(game) ? GameLaunchPlanner.StoreUrl(game) : null;
+
+    /// <summary>
+    /// The library comes from a stand-in folder (dev, tests), so this machine's store doesn't have the game: asking it
+    /// would open the player's own store for nothing and wait <see cref="TestRunOptions.StoreStart"/>.
+    /// </summary>
+    private bool IsStoreReplaced(Game game) =>
+        environment?.GetVariable(game.Id.SteamAppId is not null ? SteamLocator.RootVariable : StoreLocations.RootVariable) is not null;
 
     /// <summary>The start of a run: directly when the OS can, through the store for a game only the store runs, else why there is none.</summary>
     private (GameStart? Start, TestRunResult? Skip) StartFor(Game game, string gameFolder)

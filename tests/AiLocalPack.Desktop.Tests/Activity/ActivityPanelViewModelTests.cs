@@ -368,7 +368,8 @@ public sealed class ActivityPanelViewModelTests
 
         // Act
         panel.Decisions.Single().Actions.Single(a => a.Text == "Retry").Command.Execute(null);
-        await Wait.UntilAsync(() => panel.Days.SelectMany(d => d.Rows).Count() == 2);
+        // The panel may still be filling its days on another thread: look at a copy (CopyTo, no enumerator).
+        await Wait.UntilAsync(() => panel.Days.ToArray().SelectMany(d => d.Rows).Count() == 2);
 
         // Assert
         (panel.Decisions.Count, panel.Days.Single().Rows[0].Title).Should().Be((0, "Re-applied «lanterns»"));

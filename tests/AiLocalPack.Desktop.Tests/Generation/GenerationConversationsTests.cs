@@ -1,3 +1,4 @@
+using System.Globalization;
 using AiLocalPack.Core.Generation;
 using AiLocalPack.Core.Library;
 using AiLocalPack.Desktop.Dialogs;
@@ -59,6 +60,9 @@ public sealed class GenerationConversationsTests
         return service.Conversations(InstallBed.Alpha).Single(c => c.Id == entry.Job.Id);
     }
 
+    /// <summary>The culture's short time as ICU writes it (a narrow no-break space before "AM" on newer ICU).</summary>
+    private static string Time(int hour) => new DateTime(2026, 11, 20, hour, 0, 0).ToString("t", CultureInfo.GetCultureInfo("en"));
+
     private static List<ConversationRowViewModel> Rows(GenerationTabViewModel tab) => [.. tab.Conversations.OfType<ConversationRowViewModel>()];
 
     [Fact]
@@ -88,7 +92,7 @@ public sealed class GenerationConversationsTests
 
         // Assert
         items.Select(i => i is ConversationDayViewModel day ? day.Title : ((ConversationRowViewModel)i).Time)
-            .Should().Equal("Today", "10:00 AM", "Previous 7 days", "Nov 17", "Earlier", "Nov 11");
+            .Should().Equal("Today", Time(10), "Previous 7 days", "Nov 17", "Earlier", "Nov 11");
     }
 
     [Fact]
@@ -104,7 +108,7 @@ public sealed class GenerationConversationsTests
         var row = Rows(Page(bed).Generation).Single();
 
         // Assert
-        (row.Title, row.Time, row.Status, row.Detail, row.IsSelected).Should().Be(("Русский", "11:00 AM", "Draft 1 · not tried yet", "Use «вы».", true));
+        (row.Title, row.Time, row.Status, row.Detail, row.IsSelected).Should().Be(("Русский", Time(11), "Draft 1 · not tried yet", "Use «вы».", true));
     }
 
     [Fact]

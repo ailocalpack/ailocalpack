@@ -2,6 +2,7 @@ using System.Text;
 using AiLocalPack.Core.Games;
 using AiLocalPack.Core.Generation;
 using AiLocalPack.Core.Launch;
+using AiLocalPack.Core.Steam;
 using AiLocalPack.Core.Storage;
 
 namespace AiLocalPack.Pipeline.Tests;
@@ -130,6 +131,25 @@ public sealed class GamePlayTests : IDisposable
         // Assert
         (result.Outcome, store.Opened.Distinct().Single(), store.Running, File.ReadAllText(_dir.Combine("job/game/data/a.json")))
             .Should().Be((TestRunOutcome.Passed, "steam://rungameid/620", false, "original"));
+    }
+
+    [Theory]
+    [InlineData(null, "steam://rungameid/620", TestRunSkip.StartFailed)]
+    [InlineData("/stand-in", "", TestRunSkip.OtherPlatform)]
+    public async Task This_machines_steam_is_asked_only_for_games_of_its_own_library(string? steamRoot, string opened, TestRunSkip skip)
+    {
+        // Arrange
+        _dir.File("windows/Game.exe", "MZ");
+        var store = new FakeStore(null);
+        var environment = new OsEnvironment(OsKind.Linux, _dir.Combine("home"), name => name == SteamLocator.RootVariable ? steamRoot : null);
+        var runner = new GameTestRunner(new FakeGameProcesses(), OsKind.Linux, Short with { StoreStart = TimeSpan.Zero }, environment: environment, processes: store, starter: store, foreign: store);
+        var request = new TestRunRequest(Manual with { Id = GameId.Steam(620), Source = GameSource.Steam }, _dir.Combine("windows"), _dir.Combine("job/build"), [], _dir.Combine("job"), _ => { });
+
+        // Act
+        var result = await runner.RunAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        (string.Join(",", store.Opened), result.Skip).Should().Be((opened, skip));
     }
 
     [Fact]

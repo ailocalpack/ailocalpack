@@ -178,7 +178,8 @@ public sealed class ResubmitTests
 
         // Act
         bed.Services.GetRequiredService<PublishFlow>().Resubmit(bed.Game, Fresh(bed));
-        await Until(() => bed.Services.GetRequiredService<PublishFlow>().StatusOf(Fresh(bed)).Phase == PublishPhase.Checking);
+        // The pack's report may be being replaced right now: it reads as no pack for a moment.
+        await Until(() => (LocalPack?)Fresh(bed) is { } pack && bed.Services.GetRequiredService<PublishFlow>().StatusOf(pack).Phase == PublishPhase.Checking);
 
         // Assert
         (Publisher(bed).Requests.Count, bed.Services.GetRequiredService<PublishFlow>().StatusOf(Fresh(bed)).Phase).Should().Be((1, PublishPhase.Checking));
