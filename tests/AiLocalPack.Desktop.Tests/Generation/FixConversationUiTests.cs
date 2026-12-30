@@ -7,6 +7,9 @@ using AiLocalPack.Desktop.Tests.Install;
 using AiLocalPack.Desktop.ViewModels;
 using AiLocalPack.Desktop.ViewModels.GamePage;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -194,6 +197,69 @@ public sealed partial class FixWithAiTests
 
         // Assert
         drawn.Should().Be((true, 4, true));
+        Fixes(bed).Release();
+    }
+
+    /// <summary>Presses Enter at the end of "Fix the menu." in the drawn composer; the text left in it.</summary>
+    private static async Task<string> PressEnterAsync(InstallBed bed, RawInputModifiers modifiers)
+    {
+        var left = string.Empty;
+        await HeadlessUi.RunAsync(() =>
+        {
+            var (window, _) = GenerationResultViewTests.Open(bed, GamePageTab.Generation);
+            var box = window.GetVisualDescendants().OfType<TextBox>().First(c => c.Name == "FixRequest" && c.IsEffectivelyVisible);
+            box.Focus();
+            window.KeyTextInput("Fix the menu.");
+            window.KeyPress(Key.Enter, modifiers, PhysicalKey.Enter, null);
+            Dispatcher.UIThread.RunJobs();
+            left = box.Text ?? string.Empty;
+            window.Close();
+        });
+        return left.ReplaceLineEndings("\n");
+    }
+
+    [Fact]
+    public async Task Enter_sends_the_request()
+    {
+        // Arrange: the agent works, so the request waits in the thread and nothing changes the open window from another thread.
+        var (bed, fix) = await WorkingAsync();
+        using var _bed = bed;
+
+        // Act
+        var left = await PressEnterAsync(bed, RawInputModifiers.None);
+
+        // Assert
+        await Until(() => fix.Items.ToArray().OfType<FixPlayerItem>().Any(p => p.IsQueued && p.Text == "Fix the menu."));
+        left.Should().BeEmpty();
+        Fixes(bed).Release();
+    }
+
+    [Fact]
+    public async Task Shift_enter_starts_a_new_line()
+    {
+        // Arrange
+        var (bed, _, _) = await PlayedAsync();
+        using var _bed = bed;
+
+        // Act
+        var left = await PressEnterAsync(bed, RawInputModifiers.Shift);
+
+        // Assert
+        (left, Fixes(bed).Requests.Count).Should().Be(("Fix the menu.\n", 0));
+    }
+
+    [Fact]
+    public async Task Send_stays_available_while_its_own_request_runs()
+    {
+        // Arrange
+        var (bed, fix) = await WorkingAsync();
+        using var _bed = bed;
+
+        // Act
+        fix.Text = "And the menu too.";
+
+        // Assert
+        fix.SendCommand.CanExecute(null).Should().BeTrue();
         Fixes(bed).Release();
     }
 

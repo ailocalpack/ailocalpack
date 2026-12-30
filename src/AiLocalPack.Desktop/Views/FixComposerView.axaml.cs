@@ -1,5 +1,6 @@
 using AiLocalPack.Desktop.ViewModels.GamePage;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 
 namespace AiLocalPack.Desktop.Views;
@@ -12,6 +13,27 @@ public sealed partial class FixComposerView : UserControl
     {
         InitializeComponent();
         FixRequest.AddHandler(TextBox.PastingFromClipboardEvent, OnPasting);
+
+        // Before the text box, which would take Enter as a new line.
+        FixRequest.AddHandler(KeyDownEvent, OnRequestKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>
+    /// Enter sends the request, as <c>Send</c> does (nothing while it is empty); Shift+Enter is left to the text box: a new
+    /// line. Enter that confirms an input method's text comes as another key, so it doesn't send.
+    /// </summary>
+    private void OnRequestKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || DataContext is not FixViewModel fix)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        if (fix.SendCommand.CanExecute(null))
+        {
+            fix.SendCommand.Execute(null);
+        }
     }
 
     /// <summary>

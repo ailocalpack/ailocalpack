@@ -257,7 +257,8 @@ public sealed partial class FixViewModel : ObservableObject
         _publish = publish;
         _agentName = agentName;
         _job = job;
-        SendCommand = new AsyncRelayCommand(SendAsync, () => CanSend);
+        // It runs until the turn ends; meanwhile the player can still send a message that waits, or answer the agent.
+        SendCommand = new AsyncRelayCommand(SendAsync, () => CanSend, AsyncRelayCommandOptions.AllowConcurrentExecutions);
         StopCommand = new RelayCommand(() => { if (IsRunning) { _fixes.Stop(_game.Id); } }, () => IsRunning);
         AddScreenshotCommand = new AsyncRelayCommand(AddScreenshotAsync, () => _picker is not null);
         AddGameLogCommand = new RelayCommand(AddGameLog);
