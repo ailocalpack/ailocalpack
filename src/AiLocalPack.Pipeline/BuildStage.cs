@@ -19,6 +19,9 @@ public sealed record BuildServices(FontFixer Fonts, LocalPackStore LocalPacks, I
 
     /// <summary>The originals of the pack installed in <paramref name="gameFolder"/> (<see cref="Views"/>; none without them).</summary>
     public InstalledOriginals Originals(string gameFolder) => Views?.Originals(gameFolder) ?? InstalledOriginals.None;
+
+    /// <inheritdoc cref="GameViews.Settle"/>
+    public void Settle(string gameFolder) => Views?.Settle(gameFolder);
 }
 
 /// <summary>
@@ -103,6 +106,7 @@ public sealed class BuildStage(Game game, PipelineAgent agent, RecipeTools tools
             gameFolder = context.GameFolder;
             BuildFailureReport.Delete(context.Files);
             TestRunOverlay.Recover(context.Folder, gameFolder);
+            services.Settle(gameFolder);
             source = SourceStringsFile.Read(context.Files);
             stored = context.Files.ReadStrings();
             updateBase = job.Options.Base is null ? null : context.Files.ReadBase()

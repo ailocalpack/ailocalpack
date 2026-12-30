@@ -208,6 +208,7 @@ internal sealed class FixTestRuns(
 
     public async Task<(IReadOnlyList<string> Files, TestRunAnswer? Answer)> PrepareAsync(IReadOnlyList<string>? untranslated, CancellationToken cancellationToken)
     {
+        services.Settle(context.GameFolder);
         var stored = context.Files.ReadStrings();
         PatchBuild.DeleteFolder(BuildFolder);
         if (source.Tool == AgentScriptTool.ToolId)

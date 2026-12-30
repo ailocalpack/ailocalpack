@@ -374,6 +374,52 @@ public sealed class PatchBuildTests : IDisposable
         _store.List().Single().Manifest.Patch!.Files.Keys.Should().Equal("data/names.ltx", "data/text.ltx");
     }
 
+    /// <summary>The agent's game was closed, but its rebuilt data/names.ltx couldn't be taken off the game folder.</summary>
+    private byte[] LeaveTrial()
+    {
+        var build = _h.Dir.Combine("tried");
+        Directory.CreateDirectory(Path.Combine(build, "data"));
+        var rebuilt = CustomFormatFixture.Encode(CustomFormatFixture.Names.Select(t => (t.Id, t.Kind, "Имя " + t.Text)));
+        File.WriteAllBytes(Path.Combine(build, "data", "names.ltx"), rebuilt);
+        var trial = new GameTrials(_paths).TryOpen(_h.Copy, [], [])!;
+        trial.Lay(build, ["data/names.ltx"], []);
+        trial.Abandon();
+        return rebuilt;
+    }
+
+    [Fact]
+    public async Task A_rebuilt_file_a_test_run_left_in_the_game_folder_is_still_patched()
+    {
+        // Arrange
+        await ArrangeTranslatedAsync();
+        var own = Sha(Path.Combine(_h.Copy, "data", "names.ltx"));
+        var rebuilt = LeaveTrial();
+        var agent = Rebuilding(workspace => File.WriteAllBytes(Path.Combine(workspace, "out", "data", "names.ltx"), rebuilt));
+
+        // Act
+        await BuildAsync(agent);
+
+        // Assert
+        var manifest = _store.List().Single().Manifest;
+        (string.Join(" ", manifest.Patch!.Files.Keys), manifest.Builds.Single().Files["data/names.ltx"]).Should().Be(("data/names.ltx data/text.ltx", own));
+    }
+
+    [Fact]
+    public async Task A_test_run_that_cant_be_undone_stops_the_build()
+    {
+        // Arrange
+        await ArrangeTranslatedAsync();
+        LeaveTrial();
+        using var busy = InstallLock.TryAcquire(_paths);
+        var agent = Rebuilding();
+
+        // Act
+        var result = await BuildAsync(agent);
+
+        // Assert
+        ((result as GenerationStepResult.Failed)?.Kind, agent.Runs.Count).Should().Be((GenerationFailureKind.Disk, 0));
+    }
+
     [Fact]
     public async Task With_a_draft_installed_the_agent_learns_where_the_games_own_files_are()
     {

@@ -306,9 +306,17 @@ public sealed partial class GameTestRunner
             await stop.CancelAsync().ConfigureAwait(false);
             await process.DisposeAsync().ConfigureAwait(false);
             await _reading.ConfigureAwait(false);
-            owner.Undo(trial, request.Game);
-            trial.Dispose();
-            stop.Dispose();
+            try
+            {
+                owner.Undo(trial, request.Game);
+            }
+            finally
+            {
+                // Also when a file couldn't be put back: the trial's end tries once more and releases the install lock.
+                trial.Dispose();
+                stop.Dispose();
+            }
+
             request.Log("Playing: the game is closed and its folder is as before.");
         }
 

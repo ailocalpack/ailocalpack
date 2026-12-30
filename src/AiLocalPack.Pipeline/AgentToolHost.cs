@@ -314,8 +314,9 @@ internal sealed class AgentToolHost(
             return new AgentToolReply("The game isn't open.");
         }
 
-        await CloseAsync().ConfigureAwait(false);
-        return new AgentToolReply("The game is closed and its folder is as before.");
+        return await CloseAsync().ConfigureAwait(false)
+            ? new AgentToolReply("The game is closed and its folder is as before.")
+            : Error("The game is closed, but its folder couldn't be put back yet: files there may still be your rebuilt ones, so don't take them for the game's own. The app puts them back before it builds.");
     }
 
     private static AgentToolReply NotOpen() => Error("The game isn't open: start it with game_start (it also closes after five minutes without a call).");
@@ -467,20 +468,23 @@ internal sealed class AgentToolHost(
         }
     }
 
-    private async Task CloseAsync()
+    /// <summary>Closes the game; <c>false</c> = its folder couldn't be put back.</summary>
+    private async Task<bool> CloseAsync()
     {
         if (Interlocked.Exchange(ref _play, null) is not { } play)
         {
-            return;
+            return true;
         }
 
         try
         {
             await play.DisposeAsync().ConfigureAwait(false);
+            return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            context.Log($"Playing: the game folder couldn't be put back yet ({e.Message}); the app tries again on its next start.");
+            context.Log($"Playing: the game folder couldn't be put back yet ({e.Message}); the app tries again before it reads the game.");
+            return false;
         }
     }
 

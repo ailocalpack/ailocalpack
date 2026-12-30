@@ -374,6 +374,17 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         }
 
         var scripts = source.Tool == AgentScriptTool.ToolId;
+        try
+        {
+            testRuns?.Services.Settle(context.GameFolder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or GenerationFileException)
+        {
+            FolderCopy.Delete(fix.BeforeFolder);
+            return Finish(fix, state, Failed(turnId, [], $"The game can't be read: {e.Message}"));
+        }
+
+        var outputBefore = scripts ? OutputStamp(context.Files) : string.Empty;
         // The agent's working folder is the job's agent/ (never the game folder), where it can read the screenshots.
         var shared = SharedAttachments.Share(request.Attachments, context.Files.AgentFolder, context.Log);
         var values = PromptValues.Fix(
@@ -479,6 +490,14 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         var (reply, choices) = FixPrompt.SplitChoices(run.Reply);
         var diff = Diff(fix.BeforeFolder, context.Files, source);
         var scriptsChanged = scripts && Fingerprint(context.Files) != scriptsBefore;
+        if (scripts && !scriptsChanged && diff.Strings.Count == 0 && diff.Terms == 0 && OutputStamp(context.Files) != outputBefore && OutputDiffers(context, pack))
+        {
+            // The agent's rebuild gives other files than the draft holds (one the last build missed): without a new draft
+            // the player would be told of a fix that never reaches the game.
+            context.Log($"Fix {player.Id}: the agent's rebuild differs from Draft {pack.Report.DraftNumber}, so it is built again.");
+            scriptsChanged = true;
+        }
+
         context.Log($"Fix {player.Id}: {diff.Strings.Count} strings and {diff.Terms} glossary entries changed" + (scriptsChanged ? ", scripts changed." : "."));
         if (diff.Strings.Count == 0 && diff.Terms == 0 && !scriptsChanged)
         {
@@ -832,6 +851,51 @@ public sealed class FixRunner(Game game, PipelineAgent agent, IGenerationStage b
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return null;
+        }
+    }
+
+    /// <summary>The files of the agent's <c>out/</c> with size and write time: whether a run rebuilt anything.</summary>
+    private static string OutputStamp(GenerationFiles files)
+    {
+        try
+        {
+            var folder = new DirectoryInfo(files.AgentOutputFolder);
+            return folder.Exists
+                ? string.Join('\n', folder.EnumerateFiles("*", SearchOption.AllDirectories)
+                    .Select(f => string.Create(CultureInfo.InvariantCulture, $"{f.FullName}|{f.Length}|{f.LastWriteTimeUtc.Ticks}")).Order(StringComparer.Ordinal))
+                : string.Empty;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return string.Empty;
+        }
+    }
+
+    /// <summary>The files the agent's rebuild changed aren't exactly those <paramref name="pack"/>'s patch makes.</summary>
+    private bool OutputDiffers(GenerationStepContext context, LocalPack pack)
+    {
+        if (testRuns is not { } services || pack.Manifest.Patch is not { } patch)
+        {
+            return false;
+        }
+
+        try
+        {
+            services.Services.Settle(context.GameFolder);
+            var output = context.Files.AgentOutputFolder;
+            return PatchBuild.Changed(output, services.Services.Read(context.GameFolder), out _) is { } changed
+                && (changed.Count != patch.Files.Count || changed.Any(f => !patch.Files.TryGetValue(f, out var sha) || !string.Equals(sha, Sha256(PatchBuild.Local(output, f)), StringComparison.OrdinalIgnoreCase)));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            context.Log($"Fix: the agent's rebuild can't be compared with the draft: {e.Message}");
+            return false;
+        }
+
+        static string Sha256(string path)
+        {
+            using var stream = File.OpenRead(path);
+            return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(stream));
         }
     }
 

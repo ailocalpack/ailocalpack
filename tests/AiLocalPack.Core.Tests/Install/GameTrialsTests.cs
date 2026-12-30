@@ -17,6 +17,8 @@ public sealed class GameTrialsTests : IDisposable
 
     public void Dispose() => _dir.Dispose();
 
+    public static bool HostIsWindows => OperatingSystem.IsWindows();
+
     private string Game => _dir.Combine("game");
 
     private string GameFile => _dir.Combine("game/data/System.json");
@@ -97,6 +99,60 @@ public sealed class GameTrialsTests : IDisposable
         // Assert
         new { recovery.GameFolder, Text = File.ReadAllText(GameFile), Cache = File.Exists(_dir.Combine("game/cache.bin")), Journal = File.Exists(_paths.TrialJournal) }
             .Should().Be(new { GameFolder = (string?)Path.GetFullPath(Game), Text = "original", Cache = false, Journal = false });
+    }
+
+    [Fact(SkipUnless = nameof(HostIsWindows), Skip = "Only Windows refuses to replace an open file")]
+    public async Task A_file_the_closed_game_still_holds_is_waited_for()
+    {
+        // Arrange
+        var trial = Open();
+        trial.Lay(_dir.Combine("build"), ["data/System.json"], []);
+        var held = new FileStream(GameFile, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var released = Task.Run(async () =>
+        {
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+            await held.DisposeAsync();
+        }, TestContext.Current.CancellationToken);
+
+        // Act
+        trial.Dispose();
+
+        // Assert
+        await released;
+        (File.ReadAllText(GameFile), File.Exists(_paths.TrialJournal)).Should().Be(("original", false));
+    }
+
+    [Fact(SkipUnless = nameof(HostIsWindows), Skip = "Only Windows refuses to replace an open file")]
+    public void A_file_held_for_longer_leaves_the_trial_to_undo_later()
+    {
+        // Arrange
+        var trials = new GameTrials(_paths, patience: TimeSpan.Zero);
+        var trial = trials.TryOpen(Game, [], [])!;
+        trial.Lay(_dir.Combine("build"), ["data/System.json"], []);
+        using (new FileStream(GameFile, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            trial.Dispose();
+        }
+
+        // Act
+        var left = trials.LiesOver(Game);
+        trials.Recover();
+
+        // Assert
+        (left, trials.LiesOver(Game), File.ReadAllText(GameFile)).Should().Be((true, false, "original"));
+    }
+
+    [Fact]
+    public void A_trial_lies_only_over_its_own_game()
+    {
+        // Arrange
+        using var trial = Open();
+
+        // Act
+        var other = Trials.LiesOver(_dir.Combine("other"));
+
+        // Assert
+        other.Should().BeFalse();
     }
 
     [Fact]

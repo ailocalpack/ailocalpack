@@ -37,6 +37,15 @@ public sealed class ExtractStage(RecipeTools tools, ChunkBudget? budget = null, 
     {
         ArgumentNullException.ThrowIfNull(context);
         var gameFolder = context.GameFolder;
+        try
+        {
+            views?.Settle(gameFolder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return Fail(context, GenerationFailureKind.GameFolder, $"The game can't be read: {e.Message}");
+        }
+
         var reader = GameReader.Resolve(tools, new EngineDetector().Detect(gameFolder).Kind, context.Job.Options.Reader);
         var kind = reader.Kind;
         RecipeExtraction extraction;

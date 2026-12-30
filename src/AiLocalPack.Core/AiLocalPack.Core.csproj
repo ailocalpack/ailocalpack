@@ -23,5 +23,7 @@
         <InternalsVisibleTo Include="AiLocalPack.Agents" />
         <!-- Install crash simulation hooks (PackInstaller) for the start-up recovery tests. -->
         <InternalsVisibleTo Include="AiLocalPack.Desktop.Tests" />
+        <!-- A test run a crash left (GameTrial.Abandon). -->
+        <InternalsVisibleTo Include="AiLocalPack.Pipeline.Tests" />
     </ItemGroup>
 </Project>

@@ -21,10 +21,16 @@ public sealed record TrialRecovery(bool Busy, string? GameFolder = null, GameWri
 /// folder (<c>&lt;data&gt;/trials/&lt;id&gt;/</c>) keeps the game's write snapshot and backups (<see cref="GameWriteGuard"/>)
 /// and what it laid over the game (<see cref="TestRunOverlay"/>: an installed pack's files are moved aside like the
 /// game's own and put back). Disposing the trial undoes both, then deletes its folder and the journal. A trial a crash
-/// left is undone by <see cref="Recover"/> (start-up, through <see cref="PackInstaller.Recover"/>, and before every trial).
+/// left is undone by <see cref="Recover"/> (start-up, through <see cref="PackInstaller.Recover"/>, before every trial, and
+/// before generation reads the game). A game that was just closed can hold its files a moment longer, so putting them
+/// back is tried again for <paramref name="patience"/>.
 /// </summary>
-public sealed class GameTrials(AppPaths paths, IFileCloner? cloner = null, ILogger? logger = null)
+/// <param name="patience">How long files still in use are waited for; <c>null</c> = 15 s.</param>
+public sealed class GameTrials(AppPaths paths, IFileCloner? cloner = null, ILogger? logger = null, TimeSpan? patience = null)
 {
+    private static readonly TimeSpan Retry = TimeSpan.FromMilliseconds(200);
+
+    private readonly TimeSpan _patience = patience ?? TimeSpan.FromSeconds(15);
     private readonly ILogger _logger = logger ?? NullLogger.Instance;
 
     /// <summary>
@@ -79,6 +85,16 @@ public sealed class GameTrials(AppPaths paths, IFileCloner? cloner = null, ILogg
     /// <summary>A trial left by a crash is there to undo. Never throws.</summary>
     public bool HasInterruptedTrial => File.Exists(paths.TrialJournal);
 
+    /// <summary>
+    /// A trial's files still lie over <paramref name="gameFolder"/> (one that is running, or one that couldn't be undone),
+    /// so its files aren't the game's own. Never throws.
+    /// </summary>
+    public bool LiesOver(string gameFolder)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(gameFolder);
+        return ReadJournal() is { } journal && PathNames.Same(Path.GetFullPath(journal.Game), Path.GetFullPath(gameFolder));
+    }
+
     /// <summary><see cref="Recover"/> with the lock held.</summary>
     internal TrialRecovery RecoverLocked()
     {
@@ -106,11 +122,30 @@ public sealed class GameTrials(AppPaths paths, IFileCloner? cloner = null, ILogg
     /// <exception cref="IOException">A laid file can't be moved back (the journal stays, so it is tried again).</exception>
     internal GameWriteUndo Finish(string game, string folder, GameWriteGuard? guard)
     {
-        TestRunOverlay.Recover(folder, game);
+        TakeOff(folder, game);
         var undo = (guard ?? GameWriteGuard.Load(folder))?.Undo() ?? GameWriteUndo.None;
         DeleteTree(folder);
         File.Delete(paths.TrialJournal);
         return undo;
+    }
+
+    /// <summary>Takes the laid files off the game, waiting for files the closed game still holds.</summary>
+    /// <exception cref="IOException">A laid file is still in use after the wait (safe to call again).</exception>
+    internal void TakeOff(string folder, string game)
+    {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        while (true)
+        {
+            try
+            {
+                TestRunOverlay.Recover(folder, game);
+                return;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && System.Diagnostics.Stopwatch.GetElapsedTime(started) < _patience)
+            {
+                Thread.Sleep(Retry);
+            }
+        }
     }
 
     private void WriteJournal(string game, string folder)
@@ -181,7 +216,6 @@ public sealed class GameTrial : IDisposable
     private readonly string _folder;
     private readonly GameWriteGuard _guard;
     private readonly Action<string>? _log;
-    private TestRunOverlay? _overlay;
     private bool _disposed;
 
     internal GameTrial(GameTrials owner, FileStream gate, string gameFolder, string folder, GameWriteGuard guard, Action<string>? log)
@@ -203,7 +237,7 @@ public sealed class GameTrial : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         Undo();
-        _overlay = TestRunOverlay.Apply(_folder, GameFolder, buildFolder, buildFiles, extra);
+        TestRunOverlay.Apply(_folder, GameFolder, buildFolder, buildFiles, extra);
     }
 
     /// <summary>The game as before the trial: the laid files taken off, what the game wrote undone.</summary>
@@ -211,9 +245,7 @@ public sealed class GameTrial : IDisposable
     public GameWriteUndo Undo()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        _overlay?.Restore();
-        _overlay = null;
-        TestRunOverlay.Recover(_folder, GameFolder);
+        _owner.TakeOff(_folder, GameFolder);
         return _guard.Undo(_log);
     }
 

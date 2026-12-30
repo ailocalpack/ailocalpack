@@ -94,6 +94,73 @@ public sealed class FixTestRunsTests : IDisposable
         _h.Clock,
         (RecipeTools.Builtin, new BuildServices(new FontFixer(FontWhitelist.Bundled, new FontStore(_h.Dir.Combine("cache"), _http.CreateClient())), _packs, testRunner)));
 
+    /// <summary>A pack that patches data/text.txt into <paramref name="text"/>, as the last build made it from <c>out/</c>.</summary>
+    private void SavePatchPack(string text)
+    {
+        var sha = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
+        var patch = new PackPatch(PackPatch.VcdiffFormat, LocalPackStore.PatchUrl(StageHarness.Game.Id, "ru", "claude-code", 1), new string('b', 64), 10, new Dictionary<string, string> { ["data/text.txt"] = sha });
+        var archive = _h.Dir.Combine("patch.zip");
+        File.WriteAllText(archive, "archive");
+        _packs.Save(Manifest with { Recipe = null, Patch = patch }, new StringTable("ru", new Dictionary<string, string> { ["t1"] = "Привет" }), Report, patchArchive: archive);
+    }
+
+    /// <summary>The agent runs its unchanged rebuild script, which writes <paramref name="text"/>, and answers.</summary>
+    private static ScriptedAgent RebuildingOnly(string text) => new((run, _, _) =>
+    {
+        var output = Path.Combine(run.Request!.WorkingDirectory, "out", "data");
+        Directory.CreateDirectory(output);
+        File.WriteAllText(Path.Combine(output, "text.txt"), text);
+        return Task.FromResult<IReadOnlyList<AgentEvent>>([new AgentDone(AgentOutcome.Succeeded, "Fixed.")]);
+    });
+
+    private async Task<int> BuildsAfterAsync(ScriptedAgent agent)
+    {
+        var build = new CountingBuild();
+        var runner = new FixRunner(StageHarness.Game, new PipelineAgent(agent, StageHarness.Server), build, _packs, _h.Clock,
+            (RecipeTools.Builtin, new BuildServices(new FontFixer(FontWhitelist.Bundled, new FontStore(_h.Dir.Combine("cache"), _http.CreateClient())), _packs, new FakeTestRunner(TestRunResult.Skipped(TestRunSkip.TurnedOff, "off")))));
+        await runner.SendAsync(Entry, new FixRequest("The menu's font is broken.", []), null, TestContext.Current.CancellationToken);
+        return build.Runs;
+    }
+
+    [Fact]
+    public async Task A_rebuild_that_differs_from_the_draft_is_built_though_no_script_changed()
+    {
+        // Arrange
+        SavePatchPack("Broken");
+
+        // Act
+        var builds = await BuildsAfterAsync(RebuildingOnly("Привет"));
+
+        // Assert
+        builds.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_rebuild_equal_to_the_draft_makes_no_new_draft()
+    {
+        // Arrange
+        SavePatchPack("Привет");
+
+        // Act
+        var builds = await BuildsAfterAsync(RebuildingOnly("Привет"));
+
+        // Assert
+        builds.Should().Be(0);
+    }
+
+    private sealed class CountingBuild : IGenerationStage
+    {
+        public int Runs { get; private set; }
+
+        public GenerationStage Stage => GenerationStage.Build;
+
+        public Task<GenerationStepResult> RunStepAsync(GenerationStepContext context, CancellationToken cancellationToken)
+        {
+            Runs++;
+            return Task.FromResult<GenerationStepResult>(new GenerationStepResult.Failed(GenerationFailureKind.Agent, "stop here"));
+        }
+    }
+
     [Fact]
     public async Task An_unknown_engines_first_test_run_asks_the_agent_to_rebuild_first()
     {
