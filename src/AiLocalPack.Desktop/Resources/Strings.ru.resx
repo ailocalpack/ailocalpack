@@ -4246,6 +4246,9 @@
   <data name="Gen_References_Detail" xml:space="preserve">
     <value>{0}: игроки подтвердили, что они работают. AI берёт из них подсказки по именам и смыслу, но переводит с оригинала.</value>
   </data>
+  <data name="Gen_References_Download" xml:space="preserve">
+    <value>При запуске скачается ещё {0}, чтобы увидеть, где они изменили файлы игры.</value>
+  </data>
   <data name="Gen_References_Patches" xml:space="preserve">
     <value>Эти переводы сделаны собственным кодом AI, а не инструментами приложения: скорее всего, они эту игру не прочитают.</value>
   </data>

@@ -127,11 +127,13 @@ public sealed class PackFetcher
         return http;
     }
 
+    /// <param name="withPatch"><c>false</c> = only the string table of a binary patch pack (a reference pack): the result has no patch file.</param>
     public async Task<PackFetchResult> FetchAsync(
         RegistryLocation location,
         RegistryPack pack,
         IProgress<PackFetchProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool withPatch = true)
     {
         ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(pack);
@@ -193,6 +195,12 @@ public sealed class PackFetcher
                 TryDelete(entry.StringsFile!);
                 return Fail(pack, PackFetchProblem.InvalidStrings, invalid, counter);
             }
+        }
+
+        if (manifest.Patch is not null && !withPatch)
+        {
+            // Without its manifest file the entry stays incomplete: an install downloads the archive.
+            return new PackFetchResult(entry, PackFetchProblem.None, Downloaded: counter.Downloaded);
         }
 
         if (manifest.Patch is { } patch)

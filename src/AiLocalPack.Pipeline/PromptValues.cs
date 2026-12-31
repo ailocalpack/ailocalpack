@@ -62,7 +62,7 @@ public static class PromptValues
             $"{LanguageName(p.Manifest.Language)} (\"{p.Manifest.Title}\" rev {p.Manifest.Revision}"
             + (p.Manifest.Status == Core.Packs.PackStatus.Verified ? ", verified" : "")
             + (p.SameBuild ? ", made for this version of the game" : ", made for another version of the game")
-            + (p.Manifest.Patch is not null ? ", a binary patch: no strings to compare" : "")
+            + (p.Manifest.Patch is null ? "" : p.Strings is null ? ", a binary patch: no strings to compare" : ", a binary patch")
             + ")"));
         var filesNote = files is { Count: > 0 }
             ? "\n- The game files these translations changed are where the text most likely is; look there first: "
@@ -77,6 +77,20 @@ public static class PromptValues
             ["filesNote"] = filesNote,
         };
     }
+
+    /// <param name="earlierLanguage">The language the earlier job translated into.</param>
+    /// <param name="strings">Strings its extractor found.</param>
+    public static Dictionary<string, string> SystemEarlier(string language, string earlierLanguage, int strings) => new(StringComparer.Ordinal)
+    {
+        ["languageName"] = LanguageName(language),
+        ["earlierLanguage"] = LanguageName(earlierLanguage),
+        ["stringCount"] = strings.ToString("N0", CultureInfo.InvariantCulture),
+    };
+
+    internal static Dictionary<string, string> SystemPublished(IReadOnlyList<PublishedPack> packs) => new(StringComparer.Ordinal)
+    {
+        ["packs"] = PublishedChanges.Describe(packs),
+    };
 
     /// <param name="baseTitle">The base pack's title.</param>
     /// <param name="kept">Strings that already have the base's translation.</param>

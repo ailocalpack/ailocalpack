@@ -23,6 +23,8 @@ namespace AiLocalPack.Pipeline;
 /// trip; the app reads that file (<see cref="AgentScriptTool"/>: refused strings fail the stage, Agent kind, to retry)
 /// and goes on as for a toolkit extraction, with <c>source.json</c>'s tool <c>agent-script</c>. Without an agent
 /// (tests that give none) such a game fails the stage.
+/// That agent gets a head start where there is one (decided 2026-12-31): the scripts of an earlier job of the game
+/// (<see cref="EarlierScripts"/>) and what the published translations changed (<see cref="PublishedChanges"/>).
 /// An update job (task 56) compares the strings with its base pack (<see cref="UpdateDiff"/>): the base's translations
 /// of unchanged strings go into the string store, and the chunks hold only the added and changed strings.
 /// </summary>
@@ -82,6 +84,8 @@ public sealed class ExtractStage(RecipeTools tools, ChunkBudget? budget = null, 
 
         context.Log(problem + " The agent writes its own extractor.");
         var files = context.Files;
+        var references = context.Files.ReadReferences();
+        var (earlier, more) = HeadStart(context, references, cancellationToken);
         var run = await agent.RunAsync(
             context,
             PromptTemplate.ExtractUnknown,
@@ -89,7 +93,7 @@ public sealed class ExtractStage(RecipeTools tools, ChunkBudget? budget = null, 
             gameName,
             cancellationToken,
             new AgentWorkspace(files.AgentFolder),
-            extras: new AgentRunExtras(Conversation: new AgentConversationRun())).ConfigureAwait(false);
+            extras: new AgentRunExtras(Conversation: new AgentConversationRun(), More: more)).ConfigureAwait(false);
         if (run.Stop is { } stop)
         {
             return stop;
@@ -105,9 +109,58 @@ public sealed class ExtractStage(RecipeTools tools, ChunkBudget? budget = null, 
             return Fail(context, GenerationFailureKind.Agent, $"The agent's extractor didn't give strings the app can read: {e.Message}");
         }
 
-        return extraction.Strings.Count == 0
-            ? Fail(context, GenerationFailureKind.Agent, "The agent's extractor found no text to translate.")
-            : Store(context, kind, agentTool, extraction);
+        if (extraction.Strings.Count == 0)
+        {
+            return Fail(context, GenerationFailureKind.Agent, "The agent's extractor found no text to translate.");
+        }
+
+        LogCoverage(context, references, earlier, extraction);
+        PublishedChanges.DeleteCopies(context);
+        return Store(context, kind, agentTool, extraction);
+    }
+
+    /// <summary>
+    /// What the agent needn't find out again (decided 2026-12-31, _Head start_ in <c>docs/generation.md</c>): its own
+    /// scripts from an earlier job of the game, and what the published translations did to the game's files.
+    /// </summary>
+    private static (EarlierScripts? Earlier, IReadOnlyList<AgentSystemPrompt> More) HeadStart(GenerationStepContext context, ReferenceSet references, CancellationToken cancellationToken)
+    {
+        var more = new List<AgentSystemPrompt>();
+        var earlier = EarlierScripts.Bring(context);
+        if (earlier is not null)
+        {
+            context.Log($"It starts from the scripts of the earlier job {earlier.JobId} ({earlier.Language}, {earlier.Source.Strings.Count} strings).");
+            more.Add(new AgentSystemPrompt(PromptTemplate.SystemEarlier, PromptValues.SystemEarlier(context.Job.Language, earlier.Language, earlier.Source.Strings.Count)));
+        }
+
+        if (!references.IsEmpty && PublishedChanges.Write(context, references, cancellationToken) is { Count: > 0 } published)
+        {
+            foreach (var pack in published)
+            {
+                context.Log($"Published translation {pack.Folder}: {pack.Translations} translations, {pack.Files} changed files with {pack.Changes} changes, {pack.Located} translations located"
+                    + (pack.Encodings.Count > 0 ? $" ({string.Join(", ", pack.Encodings)})." : "."));
+            }
+
+            more.Add(new AgentSystemPrompt(PromptTemplate.SystemPublished, PromptValues.SystemPublished(published)));
+        }
+
+        return (earlier, more);
+    }
+
+    /// <summary>Whether the agent's extractor found the text the earlier job and the published translations know (the log only: another way to write a code changes the hash).</summary>
+    private static void LogCoverage(GenerationStepContext context, ReferenceSet references, EarlierScripts? earlier, RecipeExtraction extraction)
+    {
+        var originals = extraction.Strings.Select(s => s.Original).ToHashSet(StringComparer.Ordinal);
+        if (earlier is not null)
+        {
+            var known = earlier.Source.Strings.Select(s => s.Original).ToHashSet(StringComparer.Ordinal);
+            context.Log($"Of the {known.Count} texts of the earlier job {earlier.JobId}, {known.Count(originals.Contains)} were found.");
+        }
+
+        foreach (var coverage in references.Coverage(originals))
+        {
+            context.Log($"Of the {coverage.Known} texts the published {coverage.Language}/{coverage.Pack} translates, {coverage.Found} were found.");
+        }
     }
 
     private GenerationStepResult Store(GenerationStepContext context, EngineKind kind, IRecipeTool tool, RecipeExtraction extraction)

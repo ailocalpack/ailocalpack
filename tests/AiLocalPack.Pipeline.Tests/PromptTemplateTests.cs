@@ -124,6 +124,32 @@ public sealed class PromptTemplateTests
     }
 
     [Fact]
+    public void The_earlier_scripts_system_prompt_matches_its_snapshot()
+    {
+        // Arrange
+        var values = PromptValues.SystemEarlier("de", "ru", 1840);
+
+        // Act
+        var prompt = PromptTemplate.SystemEarlier.Render(values);
+
+        // Assert
+        prompt.Should().Be(Snapshot.Text("system-earlier.v1.de.txt", prompt));
+    }
+
+    [Fact]
+    public void The_published_translations_system_prompt_matches_its_snapshot()
+    {
+        // Arrange
+        var values = PromptValues.SystemPublished([new PublishedPack("ru", "published/ru-full", 1840, 2, 1900, 1795, ["windows-1251"]), new PublishedPack("de", "published/de-full", 1700, 0, 0, 0, [])]);
+
+        // Act
+        var prompt = PromptTemplate.SystemPublished.Render(values);
+
+        // Assert
+        prompt.Should().Be(Snapshot.Text("system-published.v1.txt", prompt));
+    }
+
+    [Fact]
     public void The_references_system_prompt_of_an_extract_run_matches_its_snapshot()
     {
         // Arrange

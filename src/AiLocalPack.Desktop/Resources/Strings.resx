@@ -4182,6 +4182,9 @@
   <data name="Gen_References_Detail" xml:space="preserve">
     <value>{0}: confirmed by players. The AI uses them as hints for names and meaning and still translates from the original.</value>
   </data>
+  <data name="Gen_References_Download" xml:space="preserve">
+    <value>{0} more is downloaded at the start to see where they changed the game's files.</value>
+  </data>
   <data name="Gen_References_Patches" xml:space="preserve">
     <value>These translations were made with the AI's own code, not the toolkit: the toolkit probably can't read this game.</value>
   </data>

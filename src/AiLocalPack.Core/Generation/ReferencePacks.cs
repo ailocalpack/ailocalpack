@@ -6,12 +6,44 @@ namespace AiLocalPack.Core.Generation;
 
 /// <summary>
 /// A registry pack of the job's game that a generation learns from (decided 2026-11-16, _Reference packs_ in
-/// <c>docs/generation.md</c>): its manifest, its string table (none for a binary patch pack, whose archive is never
-/// downloaded) and whether it was made for the game's current build.
+/// <c>docs/generation.md</c>): its manifest, its string table (a binary patch pack may have none) and whether it was made for the game's current build.
 /// </summary>
 /// <param name="SameBuild">One of the manifest's builds is the game's current one (Steam build ID; a manual game's file hashes).</param>
-public sealed record ReferencePack(PackManifest Manifest, StringTable? Strings, bool SameBuild)
+/// <param name="PatchArchive">Where a binary patch pack's archive is, once downloaded (<see cref="Registry.ReferenceFetcher.WithPatchesAsync"/>).</param>
+public sealed record ReferencePack(PackManifest Manifest, StringTable? Strings, bool SameBuild, string? PatchArchive = null)
 {
+    private readonly Lazy<IReadOnlyDictionary<string, string>> _byOriginal = new(() => ByOriginalHash(Strings));
+
+    /// <summary>
+    /// The translation of a text by its hash (<see cref="OriginalHash"/>), whatever its key: another extractor names the
+    /// same string differently. A text the pack translates in more than one way isn't here: only its key would tell which.
+    /// </summary>
+    public string? TranslationOf(string originalHash) => _byOriginal.Value.TryGetValue(originalHash, out var text) && text.Length > 0 ? text : null;
+
+    /// <summary>The hashes of the texts it translates.</summary>
+    public IEnumerable<string> OriginalHashes => _byOriginal.Value.Keys;
+
+    /// <summary>Two packs are equal by what they hold.</summary>
+    public bool Equals(ReferencePack? other) =>
+        other is not null && Manifest == other.Manifest && Strings == other.Strings && SameBuild == other.SameBuild && PatchArchive == other.PatchArchive;
+
+    public override int GetHashCode() => HashCode.Combine(Manifest, Strings, SameBuild, PatchArchive);
+
+    // An empty text = translated in several ways.
+    private static Dictionary<string, string> ByOriginalHash(StringTable? strings)
+    {
+        var found = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, hash) in strings?.Originals ?? new Dictionary<string, string>())
+        {
+            if (strings!.Strings.TryGetValue(key, out var text) && !string.IsNullOrEmpty(text) && !found.TryAdd(hash, text) && found[hash] != text)
+            {
+                found[hash] = string.Empty;
+            }
+        }
+
+        return found;
+    }
+
     /// <summary>The job options' and the new manifest's entry for it.</summary>
     public PackReference Reference => new(Manifest.Language, Manifest.Id, Manifest.Revision);
 
@@ -36,6 +68,17 @@ public sealed record ReferencePack(PackManifest Manifest, StringTable? Strings, 
     }
 }
 
+/// <summary>How much of a reference's text an extraction found (<see cref="ReferenceSet.Coverage"/>).</summary>
+/// <param name="Known">Different original texts the reference translated.</param>
+/// <param name="Found">Of those, the ones extracted.</param>
+/// <param name="Missing">The first ones not found, with the reference's key and translation (its table has no originals).</param>
+public sealed record ReferenceCoverage(string Language, string Pack, bool SameBuild, int Known, int Found, IReadOnlyList<ReferenceMissing> Missing)
+{
+    public const int MissingShown = 20;
+}
+
+public sealed record ReferenceMissing(string Key, string Translation);
+
 /// <summary>
 /// The reference packs of a job, in priority order (<see cref="ReferenceSelection"/>), and what they tell: the
 /// translations of one string, the reader, the files where the text is, the fonts.
@@ -56,8 +99,9 @@ public sealed class ReferenceSet
 
     /// <summary>
     /// How the references translated one string, by language: only a translation made from this very original (the
-    /// table's <see cref="StringTable.Originals"/> hash matches), or, in a table without a hash for it, from a pack made
-    /// for the game's current build. Empty translations are left out.
+    /// table's <see cref="StringTable.Originals"/> hash matches, under the same key or else any other), or, in the table
+    /// of a recipe pack without a hash for it, from a pack made for the game's current build (a patch pack's keys come
+    /// from its author's own extractor and mean nothing here). Empty translations are left out.
     /// </summary>
     public IReadOnlyDictionary<string, string> For(string key, string original)
     {
@@ -67,15 +111,20 @@ public sealed class ReferenceSet
         string? hash = null;
         foreach (var pack in Packs)
         {
-            if (pack.Strings is not { } table || !table.Strings.TryGetValue(key, out var text) || string.IsNullOrEmpty(text))
+            if (pack.Strings is not { } table)
             {
                 continue;
             }
 
-            var fits = table.Originals.TryGetValue(key, out var made)
-                ? made == (hash ??= OriginalHash.Of(original))
-                : pack.SameBuild;
-            if (fits)
+            hash ??= OriginalHash.Of(original);
+            var known = table.Strings.TryGetValue(key, out var text) && !string.IsNullOrEmpty(text);
+            var fits = known && (table.Originals.TryGetValue(key, out var made) ? made == hash : pack.SameBuild && pack.Manifest.Patch is null);
+            if (!fits)
+            {
+                text = pack.TranslationOf(hash);
+            }
+
+            if (!string.IsNullOrEmpty(text))
             {
                 found ??= new Dictionary<string, string>(StringComparer.Ordinal);
                 found.TryAdd(pack.Manifest.Language, text);
@@ -83,6 +132,35 @@ public sealed class ReferenceSet
         }
 
         return found ?? (IReadOnlyDictionary<string, string>)new Dictionary<string, string>();
+    }
+
+    /// <summary>
+    /// How many of the texts each reference translated are among <paramref name="originals"/>: whether an extractor found
+    /// all of the game's text. Only references whose table has the hashes of its originals.
+    /// </summary>
+    public IReadOnlyList<ReferenceCoverage> Coverage(IEnumerable<string> originals)
+    {
+        ArgumentNullException.ThrowIfNull(originals);
+        var packs = Packs.Where(p => p.OriginalHashes.Any()).ToList();
+        if (packs.Count == 0)
+        {
+            return [];
+        }
+
+        var hashes = originals.Select(OriginalHash.Of).ToHashSet(StringComparer.Ordinal);
+        return
+        [
+            .. packs.Select(p =>
+            {
+                var known = p.OriginalHashes.ToList();
+                var missing = p.Strings!.Originals
+                    .Where(o => !hashes.Contains(o.Value))
+                    .OrderBy(o => o.Key, StringComparer.Ordinal)
+                    .Take(ReferenceCoverage.MissingShown)
+                    .Select(o => new ReferenceMissing(o.Key, p.Strings.Strings.GetValueOrDefault(o.Key, string.Empty)));
+                return new ReferenceCoverage(p.Manifest.Language, p.Manifest.Id, p.SameBuild, known.Count, known.Count(hashes.Contains), [.. missing]);
+            }),
+        ];
     }
 
     /// <summary>The first reference with a recipe: its toolkit tool read and rebuilt this game.</summary>

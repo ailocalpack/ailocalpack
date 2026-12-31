@@ -151,9 +151,14 @@ public sealed class ToolkitTools(ToolkitSession session)
                 matching.Count,
                 items,
                 Next(start + items.Count, matching.Count),
-                []);
+                [],
+                offset == 0 && extracted.Tool.Id == AgentScriptTool.ToolId ? ReferenceCheck(extracted.Result.Strings.Select(s => s.Original)) : null);
         }
     }
+
+    /// <summary>How much of the references' text the agent's extractor found, or <c>null</c> without a reference that tells.</summary>
+    private IReadOnlyList<ReferenceCoverage>? ReferenceCheck(IEnumerable<string> originals) =>
+        session.References().Coverage(originals) is { Count: > 0 } coverage ? coverage : null;
 
     [McpServerTool(Name = "get_strings", ReadOnly = true, Idempotent = true)]
     [Description("Strings with their stored translations: the keys asked for, or a page of all / translated / untranslated ones.")]
@@ -729,6 +734,7 @@ public sealed record StringItem(string Key, string Original, string? Translation
 /// <param name="Translated">Translations stored.</param>
 /// <param name="Total">Strings matching the request (what <paramref name="NextOffset"/> pages through).</param>
 /// <param name="UnknownKeys">Keys asked for that the game doesn't have.</param>
+/// <param name="References">With the agent's own extractor: how many of the texts each published translation has it found (first page only).</param>
 public sealed record StringPage(
     string Tool,
     string ToolVersion,
@@ -738,10 +744,11 @@ public sealed record StringPage(
     int Total,
     IReadOnlyList<StringItem> Strings,
     int? NextOffset,
-    IReadOnlyList<string> UnknownKeys);
+    IReadOnlyList<string> UnknownKeys,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ReferenceCoverage>? References = null);
 
 /// <param name="SameBuild">Made for the game's current version.</param>
-/// <param name="HasStrings">A string table to compare (a binary patch pack has none).</param>
+/// <param name="HasStrings">A string table to compare (a binary patch pack may have none).</param>
 public sealed record ReferencePackInfo(string Language, string Pack, string Title, int Revision, bool SameBuild, bool HasStrings);
 
 /// <param name="Translations">Language → the published translation made from this original; empty when none.</param>

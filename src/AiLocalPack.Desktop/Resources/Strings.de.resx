@@ -4144,6 +4144,9 @@
   <data name="Gen_References_Detail" xml:space="preserve">
     <value>{0}: von Spielern bestätigt. Die KI nutzt sie als Hinweise für Namen und Bedeutung und übersetzt trotzdem aus dem Original.</value>
   </data>
+  <data name="Gen_References_Download" xml:space="preserve">
+    <value>Beim Start werden weitere {0} geladen, um zu sehen, wo sie die Spieldateien geändert haben.</value>
+  </data>
   <data name="Gen_References_Patches" xml:space="preserve">
     <value>Diese Übersetzungen wurden mit eigenem Code der KI erstellt, nicht mit dem Toolkit: Das Toolkit kann dieses Spiel wahrscheinlich nicht lesen.</value>
   </data>

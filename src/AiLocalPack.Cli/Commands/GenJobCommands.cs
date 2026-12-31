@@ -200,7 +200,7 @@ internal static partial class GenJobCommands
             var references = result.GetValue(noRefs) ? [] : await References(context, tag, cancellationToken);
             foreach (var reference in references)
             {
-                output.WriteLine($"Reference: {reference.Manifest.Language}/{reference.Manifest.Id} rev {reference.Manifest.Revision} ({(reference.Strings is null ? "binary patch" : $"{reference.Strings.Strings.Count:N0} strings")}{(reference.SameBuild ? ", this build" : "")}).");
+                output.WriteLine($"Reference: {reference.Manifest.Language}/{reference.Manifest.Id} rev {reference.Manifest.Revision} ({(reference.Strings is null ? "binary patch" : $"{reference.Strings.Strings.Count:N0} strings")}{(reference.PatchArchive is null ? "" : ", binary patch to compare")}{(reference.SameBuild ? ", this build" : "")}).");
             }
 
             GenerationRun run;
@@ -249,7 +249,8 @@ internal static partial class GenJobCommands
         using var files = PackFetcher.CreateHttpClient(new System.Net.Http.Headers.ProductInfoHeaderValue("ailocalpack-cli", typeof(GenJobCommands).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"));
         var manifests = new PackManifestClient(http);
         var fetcher = new ReferenceFetcher(manifests, new PackFetcher(manifests, files, new PackCache(context.Paths)));
-        return await fetcher.FetchAsync(location, context.Index, context.Game, language, cancellationToken);
+        var references = await fetcher.FetchAsync(location, context.Index, context.Game, language, cancellationToken);
+        return await fetcher.WithPatchesAsync(location, context.Index, references, cancellationToken);
     }
 
     private static Command BuildResume(OsEnvironment env)

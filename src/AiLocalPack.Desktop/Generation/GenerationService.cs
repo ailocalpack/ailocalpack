@@ -651,6 +651,28 @@ public sealed class GenerationService : IDisposable
         }
     }
 
+    /// <summary>
+    /// The references with the patch archives worth comparing the game with (<see cref="ReferenceFetcher.WithPatchesAsync"/>):
+    /// downloaded when the job starts, not while the form is open. The references as they were when that fails.
+    /// </summary>
+    private async Task<IReadOnlyList<ReferencePack>> WithPatchesAsync(IReadOnlyList<ReferencePack> references)
+    {
+        if (_references is null || ReferenceFetcher.PatchBytes(references) == 0 || _packIndex.Current is not { Location: { } location, Index: { } index })
+        {
+            return references;
+        }
+
+        try
+        {
+            return await _references.WithPatchesAsync(location, index, references, _quit.Token).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "Couldn't download the reference packs' patches");
+            return references;
+        }
+    }
+
     /// <param name="updateBase">An update job's base pack (task 56; <paramref name="options"/> name it), copied into the job folder.</param>
     /// <param name="references">The reference packs the job learns from (<see cref="LoadReferencesAsync"/>), copied into the job folder.</param>
     public async Task<GenerationStartResult> StartAsync(Game game, string language, string agentId, GenerationOptions options, TimeSpan? estimatedTime, UpdateBase? updateBase = null, IReadOnlyList<ReferencePack>? references = null)
@@ -659,6 +681,7 @@ public sealed class GenerationService : IDisposable
         GenerationRun run;
         try
         {
+            references = references is null ? null : await WithPatchesAsync(references);
             run = await Task.Run(() => _jobs.Start(
                 game,
                 _policy,

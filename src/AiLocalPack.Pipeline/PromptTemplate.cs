@@ -54,6 +54,18 @@ public sealed partial class PromptTemplate
     /// </summary>
     public static PromptTemplate SystemInstalled { get; } = Load("system-installed", 1);
 
+    /// <summary>
+    /// Appended to the system prompt of an Extract run whose workspace got the scripts of an earlier job of the game
+    /// (<see cref="EarlierScripts"/>, decided 2026-12-31).
+    /// </summary>
+    public static PromptTemplate SystemEarlier { get; } = Load("system-earlier", 1);
+
+    /// <summary>
+    /// Appended to the system prompt of an Extract run whose workspace shows what the published translations did to the
+    /// game's files (<see cref="PublishedChanges"/>, decided 2026-12-31).
+    /// </summary>
+    public static PromptTemplate SystemPublished { get; } = Load("system-published", 1);
+
     /// <summary>Extract stage for a game the toolkit can't read: the agent writes and checks its extractor and rebuilder (task 57).</summary>
     public static PromptTemplate ExtractUnknown { get; } = Load("extract-unknown", 2);
 

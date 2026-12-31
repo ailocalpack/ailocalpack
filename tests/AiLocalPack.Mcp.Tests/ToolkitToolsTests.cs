@@ -27,14 +27,14 @@ public sealed class ToolkitToolsTests
     }
 
     /// <summary>A job reference pack in English that translates the potion (made for this build, no original hashes).</summary>
-    private static void WriteReference(McpHarness mcp) => new GenerationFiles(mcp.JobDir).WriteReferences(
+    private static void WriteReference(McpHarness mcp, StringTable? table = null) => new GenerationFiles(mcp.JobDir).WriteReferences(
     [
         new ReferencePack(
             new PackManifest(
                 "full", Core.Games.GameId.Steam(620), "en", "Full", [new PackAuthor("alice")], [new PackRevision(1, DateTimeOffset.UnixEpoch, "alice")],
                 PackStatus.Verified, null, [new PackBuild("1000", new Dictionary<string, string> { ["data/Items.json"] = new('a', 64) })],
                 new PackRecipe("rpgmaker", "1.0.0"), new PackStringsFile(PackStringsFile.DefaultPath, new string('e', 64), 10), null, [], [], new PackCoverage(1, 1), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch),
-            new StringTable("en", new Dictionary<string, string> { [PotionKey] = "Healing Draught" }),
+            table ?? new StringTable("en", new Dictionary<string, string> { [PotionKey] = "Healing Draught" }),
             SameBuild: true),
     ]);
 
@@ -50,6 +50,29 @@ public sealed class ToolkitToolsTests
 
         // Assert
         result.GetProperty("strings")[0].GetProperty("translations").GetProperty("en").GetString().Should().Be("Healing Draught");
+    }
+
+    [Fact]
+    public async Task Extract_strings_tells_how_much_of_the_published_text_the_agents_extractor_found()
+    {
+        // Arrange
+        await using var mcp = await McpHarness.StartAsync(game: dir =>
+        {
+            dir.File("game/data/Items.json", "[]");
+            dir.File("job/agent/strings.json", """{"strings": [{"key": "data/Items.json:1", "original": "Potion", "file": "data/Items.json"}]}""");
+        });
+        var table = new StringTable("en", new Dictionary<string, string> { ["x"] = "Healing Draught", ["y"] = "Sword" })
+        {
+            Originals = new Dictionary<string, string> { ["x"] = OriginalHash.Of("Potion"), ["y"] = OriginalHash.Of("Schwert") },
+        };
+        WriteReference(mcp, table);
+
+        // Act
+        var result = await mcp.ResultAsync("extract_strings", new { refresh = true });
+
+        // Assert
+        var reference = result.GetProperty("references")[0];
+        (reference.GetProperty("known").GetInt32(), reference.GetProperty("found").GetInt32(), reference.GetProperty("missing")[0].GetProperty("translation").GetString()).Should().Be((2, 1, "Sword"));
     }
 
     [Fact]

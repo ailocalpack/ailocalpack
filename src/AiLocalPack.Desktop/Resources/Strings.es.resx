@@ -4246,6 +4246,9 @@
   <data name="Gen_References_Detail" xml:space="preserve">
     <value>{0}: confirmadas por los jugadores. La IA las usa como pistas para nombres y significado, y sigue traduciendo desde el original.</value>
   </data>
+  <data name="Gen_References_Download" xml:space="preserve">
+    <value>Al empezar se descargan {0} más para ver dónde cambiaron los archivos del juego.</value>
+  </data>
   <data name="Gen_References_Patches" xml:space="preserve">
     <value>Estas traducciones se hicieron con código propio de la IA, no con el kit de herramientas: probablemente no pueda leer este juego.</value>
   </data>

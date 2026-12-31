@@ -4042,6 +4042,9 @@
   <data name="Gen_References_Detail" xml:space="preserve">
     <value>{0}：已经过玩家确认。AI 只把它们当作人名和含义的提示，仍然从原文翻译。</value>
   </data>
+  <data name="Gen_References_Download" xml:space="preserve">
+    <value>开始时会再下载 {0}，以查看它们修改了游戏文件的哪些位置。</value>
+  </data>
   <data name="Gen_References_Patches" xml:space="preserve">
     <value>这些翻译是用 AI 自己的代码完成的，而非工具包：工具包很可能无法读取这款游戏。</value>
   </data>

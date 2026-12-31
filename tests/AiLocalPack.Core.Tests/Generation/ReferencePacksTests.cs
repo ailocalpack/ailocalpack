@@ -156,6 +156,79 @@ public sealed class ReferencePacksTests : IDisposable
     }
 
     [Fact]
+    public void A_text_another_extractor_keyed_differently_is_found_by_its_original()
+    {
+        // Arrange
+        var set = new ReferenceSet([new ReferencePack(Manifest("en", patch: true), Table("en", "Fire!", "Feuer!"), SameBuild: false)]);
+
+        // Act
+        var found = set.For("data/text.bin:7", "Feuer!");
+
+        // Assert
+        found.Should().Equal(new Dictionary<string, string> { ["en"] = "Fire!" });
+    }
+
+    [Fact]
+    public void A_text_translated_in_two_ways_is_not_guessed_under_another_key()
+    {
+        // Arrange
+        var hash = OriginalHash.Of("Feuer!");
+        var table = new StringTable("en", new Dictionary<string, string> { ["a"] = "Fire!", ["b"] = "Shoot!" }) { Originals = new Dictionary<string, string> { ["a"] = hash, ["b"] = hash } };
+        var set = new ReferenceSet([new ReferencePack(Manifest("en", patch: true), table, SameBuild: true)]);
+
+        // Act
+        var found = set.For("c", "Feuer!");
+
+        // Assert
+        found.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_patch_packs_key_without_an_original_hash_says_nothing()
+    {
+        // Arrange
+        var set = new ReferenceSet([new ReferencePack(Manifest("en", patch: true), Table("en", "Fire!", null), SameBuild: true)]);
+
+        // Act
+        var found = set.For("k", "Feuer!");
+
+        // Assert
+        found.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Coverage_counts_the_texts_found_and_names_the_missing()
+    {
+        // Arrange
+        var table = new StringTable("en", new Dictionary<string, string> { ["a"] = "Fire!", ["b"] = "Water" })
+        {
+            Originals = new Dictionary<string, string> { ["a"] = OriginalHash.Of("Feuer!"), ["b"] = OriginalHash.Of("Wasser") },
+        };
+        var set = new ReferenceSet([new ReferencePack(Manifest("en", patch: true), table, SameBuild: true)]);
+
+        // Act
+        var coverage = set.Coverage(["Feuer!", "Luft"]);
+
+        // Assert
+        coverage.Should().BeEquivalentTo([new ReferenceCoverage("en", "full", true, 2, 1, [new ReferenceMissing("b", "Water")])]);
+    }
+
+    [Fact]
+    public void The_job_folder_keeps_a_references_patch()
+    {
+        // Arrange
+        var files = new GenerationFiles(_dir.Combine("job"));
+        _dir.File("cache/patch.zip", "zip");
+        var archive = _dir.Combine("cache/patch.zip");
+
+        // Act
+        files.WriteReferences([new ReferencePack(Manifest("en", patch: true), null, true, archive)]);
+
+        // Assert
+        File.ReadAllText(files.ReadReferences().Packs.Single().PatchArchive!).Should().Be("zip");
+    }
+
+    [Fact]
     public void Fonts_come_from_references_in_the_same_script()
     {
         // Arrange

@@ -20,13 +20,15 @@ public sealed record AgentSystemPrompt(PromptTemplate Template, IReadOnlyDiction
 /// <param name="TestRuns">Offer the toolkit server's <c>test_run</c> with this many game runs (a fix with AI), or <c>null</c>.</param>
 /// <param name="Conversation">The run goes on in the job's one agent session (<see cref="AgentConversationRun"/>); <c>null</c> = a session of its own.</param>
 /// <param name="AppTools">What the app itself does for the agent while it runs (play the game, show the screen, ask the player).</param>
+/// <param name="More">Further parts of the system prompt, after the usual ones.</param>
 public sealed record AgentRunExtras(
     AgentSystemPrompt? System = null,
     Action<AgentEvent>? OnEvent = null,
     string? Transcript = null,
     int? TestRuns = null,
     AgentConversationRun? Conversation = null,
-    AgentAppToolsOffer AppTools = default);
+    AgentAppToolsOffer AppTools = default,
+    IReadOnlyList<AgentSystemPrompt>? More = null);
 
 /// <summary>
 /// A run that belongs to the job's conversation (_One session per conversation_): it resumes the agent's session
@@ -165,6 +167,9 @@ public sealed class PipelineAgent(IAgentAdapter adapter, ToolkitServerProgram se
             parts.Add(PromptTemplate.SystemReferences.Render(PromptValues.SystemReferences(gameName, context.Job.Language, references, files)));
         }
 
+        var more = extras?.More ?? [];
+        parts.AddRange(more.Select(m => m.Template.Render(m.Values)));
+
         var choice = ModelFor(context.Job, Id, workspace is { Scripts: true });
         if (await adapter.DetectAsync(cancellationToken).ConfigureAwait(false) is not { } installation)
         {
@@ -227,6 +232,7 @@ public sealed class PipelineAgent(IAgentAdapter adapter, ToolkitServerProgram se
         Log(context, logTag, $"Agent {adapter.Id} {installation.Version ?? "(version unknown)"} ({installation.Source}), prompt {prompt.Label} + {systemTemplate.Label}"
             + (brief is null ? "" : $" + {PromptTemplate.SystemBrief.Label}")
             + (references is null ? "" : $" + {PromptTemplate.SystemReferences.Label} ({references.Packs.Count} packs)")
+            + string.Concat(more.Select(m => $" + {m.Template.Label}"))
             + (workspace?.Installed is { IsEmpty: false } shown ? $" + {PromptTemplate.SystemInstalled.Label} ({shown.Restored.Count} files replaced, {shown.Added.Count} added by the installed translation)" : "")
             + (workspace is null ? "" : $", in its workspace {workspace.Folder} with file and command tools")
             + (request.AllowUnsandboxed ? " (without a sandbox where it can't start, as the player allowed)" : "")

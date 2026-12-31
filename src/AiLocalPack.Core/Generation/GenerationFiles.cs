@@ -17,6 +17,7 @@ public sealed class GenerationFiles
     private const string BaseManifestName = "manifest.json";
     private const string BaseStringsName = "strings.json.gz";
     private const string BaseGlossaryName = "glossary.json";
+    private const string ReferencePatchName = "patch.zip";
     private const string ReferencesIndexName = "refs.json";
 
     public GenerationFiles(string jobFolder)
@@ -131,12 +132,19 @@ public sealed class GenerationFiles
     /// <summary>The agent's extract and rebuild code.</summary>
     public string AgentScriptsFolder => Path.Combine(AgentFolder, "scripts");
 
+    /// <summary>What an earlier job of the game left for this one's extractor: its <c>strings.json</c> (<c>EarlierScripts</c>).</summary>
+    public string AgentEarlierFolder => Path.Combine(AgentFolder, "earlier");
+
+    /// <summary>What the published translations did to the game's files, laid out for the agent (<c>PublishedChanges</c>).</summary>
+    public string AgentPublishedFolder => Path.Combine(AgentFolder, "published");
+
     /// <summary>The scripts as a stopped or failed fix left them (the job's own are put back), for the next request to go on from.</summary>
     public string AgentUnfinishedFolder => Path.Combine(AgentFolder, "unfinished");
 
     /// <summary>
     /// The job's reference packs (decided 2026-11-16): <c>refs.json</c> (their order and whether each was made for the
-    /// game's build), and per pack <c>&lt;language&gt;/&lt;pack id&gt;/manifest.json</c> + <c>strings.json.gz</c> (none for a patch pack).
+    /// game's build), and per pack <c>&lt;language&gt;/&lt;pack id&gt;/manifest.json</c> + <c>strings.json.gz</c>
+    /// (when it has a table) + <c>patch.zip</c> (a patch pack's archive, when downloaded).
     /// </summary>
     public string ReferencesFolder => Path.Combine(Folder, "refs");
 
@@ -163,6 +171,11 @@ public sealed class GenerationFiles
             if (pack.Strings is { } strings)
             {
                 AtomicFile.Write(Path.Combine(folder, BaseStringsName), stream => StringTableSerializer.Write(strings, stream));
+            }
+
+            if (pack.PatchArchive is { } archive && File.Exists(archive))
+            {
+                File.Copy(archive, Path.Combine(folder, ReferencePatchName), overwrite: true);
             }
 
             AtomicFile.WriteAllBytes(Path.Combine(folder, BaseManifestName), System.Text.Encoding.UTF8.GetBytes(PackManifestSerializer.Write(pack.Manifest)));
@@ -202,7 +215,8 @@ public sealed class GenerationFiles
 
                 var stringsPath = Path.Combine(folder, BaseStringsName);
                 var strings = File.Exists(stringsPath) ? StringTableSerializer.Read(File.ReadAllBytes(stringsPath)).Value : null;
-                packs.Add(new ReferencePack(manifest, strings, sameBuild));
+                var archive = Path.Combine(folder, ReferencePatchName);
+                packs.Add(new ReferencePack(manifest, strings, sameBuild, File.Exists(archive) ? archive : null));
             }
 
             return packs.Count == 0 ? ReferenceSet.Empty : new ReferenceSet(packs);

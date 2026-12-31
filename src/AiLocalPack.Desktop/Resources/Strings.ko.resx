@@ -4042,6 +4042,9 @@
   <data name="Gen_References_Detail" xml:space="preserve">
     <value>{0}: 플레이어가 작동을 확인했습니다. AI는 이름과 의미에 대한 힌트로만 쓰고 번역은 원문에서 합니다.</value>
   </data>
+  <data name="Gen_References_Download" xml:space="preserve">
+    <value>시작할 때 {0}를 더 내려받아 게임 파일의 어디가 바뀌었는지 확인합니다.</value>
+  </data>
   <data name="Gen_References_Patches" xml:space="preserve">
     <value>이 번역들은 툴킷이 아니라 AI 자체 코드로 만들어졌습니다. 툴킷은 이 게임을 읽지 못할 가능성이 큽니다.</value>
   </data>

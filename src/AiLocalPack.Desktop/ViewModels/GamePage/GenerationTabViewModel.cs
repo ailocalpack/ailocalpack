@@ -1220,7 +1220,10 @@ public sealed partial class GenerationTabViewModel : ObservableObject
 
     /// <summary>"English, Українська: confirmed by players; the AI uses them as hints and translates from the original."</summary>
     public string ReferencesDetail => _referencePacks.Count == 0 ? string.Empty
-        : _localizer.Format(nameof(Strings.Gen_References_Detail), string.Join(", ", _referencePacks.Select(p => LanguageNames.Native(p.Manifest.Language))));
+        : _localizer.Format(nameof(Strings.Gen_References_Detail), string.Join(", ", _referencePacks.Select(p => LanguageNames.Native(p.Manifest.Language))))
+            + (Core.Registry.ReferenceFetcher.PatchBytes(_referencePacks) is > 0 and var bytes
+                ? " " + _localizer.Format(nameof(Strings.Gen_References_Download), AddGameText.FormatSize(_localizer, bytes))
+                : string.Empty);
 
     /// <summary>Every reference is a binary patch (the AI's own code read the game) while the toolkit is to read it.</summary>
     public bool ShowReferencesPatchNote => UseReferences && _referencePacks.Count > 0
