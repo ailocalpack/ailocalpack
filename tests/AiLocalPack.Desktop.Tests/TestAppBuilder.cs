@@ -6,9 +6,10 @@ using AiLocalPack.Desktop.Tests;
 
 namespace AiLocalPack.Desktop.Tests;
 
-/// <summary>Runs the real <see cref="App"/> (styles, resources) on the headless platform.</summary>
+/// <summary>Runs the real <see cref="App"/> (styles, resources) on the headless platform, with real Skia
+/// drawing: the headless geometry stub contains no point, so a click inside a clipped control would never reach it.</summary>
 public static class TestAppBuilder
 {
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }

@@ -174,6 +174,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="views:RoundedContent.Clip" Value="True" />
     </Style>
     <Style Selector="TextBlock.groupTitle">
         <Setter Property="FontSize" Value="12" />
@@ -675,6 +676,7 @@
         <Setter Property="CornerRadius" Value="16" />
         <Setter Property="BoxShadow" Value="0 24 64 0 #80000000" />
         <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="views:RoundedContent.Clip" Value="True" />
     </Style>
     <Style Selector="Border.dialogFooter">
         <Setter Property="Padding" Value="24,14" />
@@ -2208,19 +2210,29 @@
         <Setter Property="MinWidth" Value="64" />
         <Setter Property="MinHeight" Value="48" />
         <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="ClipToBounds" Value="True" />
         <Setter Property="Background" Value="{DynamicResource AppSurface2Brush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorderStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="PART_Frame" views:RoundedContent.Clip="True" Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+                    <ContentPresenter x:Name="PART_ContentPresenter" Padding="{TemplateBinding Padding}"
+                                      Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
     </Style>
-    <Style Selector="Button.fixShot /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="ClipToBounds" Value="True" />
+    <!-- The frame draws the fill and the outline; Fluent's states would paint the presenter over them -->
+    <Style Selector="Button.fixShot:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.fixShot:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.fixShot:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="Button.fixShot:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.fixShot:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AppSurface2Brush}" />
+    <Style Selector="Button.fixShot:pointerover /template/ Border#PART_Frame, Button.fixShot:pressed /template/ Border#PART_Frame">
         <Setter Property="BorderBrush" Value="{DynamicResource AppAccentBrush}" />
     </Style>
     <Style Selector="Button.fixShot Path.icon"><Setter Property="Stroke" Value="{DynamicResource AppMutedBrush}" /></Style>
@@ -2325,6 +2337,7 @@
     <Style Selector="Border.mdTable">
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="views:RoundedContent.Clip" Value="True" />
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorderStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
