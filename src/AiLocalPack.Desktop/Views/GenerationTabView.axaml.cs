@@ -20,33 +20,10 @@ public sealed partial class GenerationTabView : UserControl
         }
     }
 
-    /// <summary>Picking a language closes the popover (the command switches the form's language).</summary>
-    private void OnLanguagePicked(object? sender, RoutedEventArgs e) => GenLanguageButton.Flyout?.Hide();
+    private void OnLanguagePicked(object? sender, RoutedEventArgs e) => PopoverRow.Pick(sender, e, GenLanguageButton);
 
-    /// <summary>
-    /// Runs the row's (or Compare's) command before the popover closes: hiding it first detaches the row, its command
-    /// binding goes with it, and the click would only close the popover.
-    /// </summary>
-    private void OnQualityPicked(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Command: { } command } button && command.CanExecute(button.CommandParameter))
-        {
-            command.Execute(button.CommandParameter);
-        }
+    /// <summary>A quality's row or its Compare link.</summary>
+    private void OnQualityPicked(object? sender, RoutedEventArgs e) => PopoverRow.Pick(sender, e, GenQualityButton);
 
-        e.Handled = true;
-        GenQualityButton.Flyout?.Hide();
-    }
-
-    /// <summary>Runs the row's command before the reader popover closes (see <see cref="OnQualityPicked"/>).</summary>
-    private void OnReaderPicked(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Command: { } command } button && command.CanExecute(button.CommandParameter))
-        {
-            command.Execute(button.CommandParameter);
-        }
-
-        e.Handled = true;
-        GenReaderButton.Flyout?.Hide();
-    }
+    private void OnReaderPicked(object? sender, RoutedEventArgs e) => PopoverRow.Pick(sender, e, GenReaderButton);
 }

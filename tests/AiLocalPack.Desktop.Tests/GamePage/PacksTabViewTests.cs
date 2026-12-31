@@ -143,4 +143,20 @@ public sealed class PacksTabViewTests : IDisposable
         (Find<Panel>(window, "NoPacks").IsEffectivelyVisible, Find<Grid>(window, "PackSplit").IsEffectivelyVisible).Should().Be((true, false));
         window.Close();
     });
+
+    [Fact]
+    public Task A_click_on_a_language_in_the_popover_picks_it_and_closes_the_popover() => HeadlessUi.RunAsync(async () =>
+    {
+        // Arrange
+        using var services = Build();
+        var (window, page) = await OpenAsync(services, 10);
+        var button = Find<Button>(window, "LanguageButton");
+
+        // Act
+        PopoverPicks.Pick(button, "Polski");
+
+        // Assert
+        (page.Packs.Language, button.Flyout!.IsOpen).Should().Be(("pl", false));
+        window.Close();
+    });
 }

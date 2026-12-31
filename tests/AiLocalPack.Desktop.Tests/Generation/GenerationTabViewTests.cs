@@ -330,4 +330,21 @@ public sealed class GenerationTabViewTests
             .Should().Be((false, 5, 1, true, false));
         window.Close();
     });
+
+    [Fact]
+    public Task A_click_on_a_language_in_the_popover_picks_it_and_closes_the_popover() => HeadlessUi.RunAsync(() =>
+    {
+        // Arrange
+        using var services = Build();
+        var (window, page) = Open(services);
+        var button = Find<Button>(window, "GenLanguageButton");
+
+        // Act
+        PopoverPicks.Pick(button, "Polski");
+
+        // Assert
+        (page.Generation.Language, Find<TextBlock>(window, "GenLanguageName").Text, button.Flyout!.IsOpen).Should().Be(("pl", "Polski", false));
+        window.Close();
+        return Task.CompletedTask;
+    });
 }
